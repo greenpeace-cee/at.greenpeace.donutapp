@@ -234,6 +234,10 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
         ['membership_type' => ''],
         'CRM_Core_Exception: [0: Field membership_type cannot be empty',
       ],
+      'one-off without start date' => [
+        ['direct_debit_interval' => 0, 'contract_start_date' => NULL],
+        "CRM_Core_Exception: [0: Invalid contract_start_date ''",
+      ],
       'invalid fundraiser code' => [
         ['fundraiser_code' => 'unknown'],
         'CRM_Core_Exception: [0: Could not create dialoger.',

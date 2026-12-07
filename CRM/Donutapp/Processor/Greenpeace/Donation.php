@@ -208,6 +208,12 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
     $now = new DateTime();
     $contract_start_date = DateTime::createFromFormat('Y-m-d', $donation->contract_start_date);
 
+    if ($frequency >= 1 && 12 % $frequency !== 0) {
+      throw new CRM_Donutapp_Processor_Exception(
+        "Invalid direct_debit_interval '{$frequency}'. Value must be a divisor of 12"
+      );
+    }
+
     // one-off donations are collected on the start date
     if ($frequency < 1 && !$contract_start_date) {
       throw new CRM_Donutapp_Processor_Exception("Invalid contract_start_date '{$donation->contract_start_date}'");

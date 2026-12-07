@@ -226,6 +226,10 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
         ['donation_amount_annual' => '100,00', 'direct_debit_interval' => 12],
         "CRM_Core_Exception: [0: Contract annual amount '100' not divisible by frequency 12.",
       ],
+      'interval not dividing 12' => [
+        ['donation_amount_annual' => '120,00', 'direct_debit_interval' => 5],
+        "CRM_Core_Exception: [0: Invalid direct_debit_interval '5'. Value must be a divisor of 12",
+      ],
       'unknown membership type' => [
         ['membership_type' => 'Unbekannt'],
         'CRM_Core_Exception: [0: Unknown membership type Unbekannt',

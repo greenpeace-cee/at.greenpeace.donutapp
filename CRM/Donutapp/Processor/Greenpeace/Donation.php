@@ -10,6 +10,13 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    */
   protected $membershipTypes = NULL;
 
+  public function verifySetup() {
+    parent::verifySetup();
+    $this->assertExtensionInstalled('de.systopia.contract');
+    $this->assertExtensionInstalled('org.project60.sepa');
+    $this->assertExtensionInstalled('greenpeace_contribute');
+  }
+
   /**
    * Should we defer importing this donation?
    *

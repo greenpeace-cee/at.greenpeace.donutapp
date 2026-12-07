@@ -30,25 +30,21 @@ abstract class CRM_Donutapp_Processor_Base {
    * @param string $extension_key
    *   the key of the extension, e.g. de.systopia.xcm
    *
-   * @throws CRM_Exception
+   * @throws CRM_Donutapp_Processor_Exception
    *   if the extension is not installed/active
    */
   public function assertExtensionInstalled($extension_key) {
-    static $active_extension_list = null;
-    if ($active_extension_list === null) {
-      $active_extension_list = [];
+    if (!isset(\Civi::$statics[__CLASS__]['activeExtensions'])) {
       $query = civicrm_api3('Extension', 'get', [
-          'is_active'    => 1,
-          'option.limit' => 0,
-          'return'       => 'key'
+        'is_active'    => 1,
+        'option.limit' => 0,
+        'return'       => 'key',
       ]);
-      foreach ($query['values'] as $extension) {
-        $active_extension_list[] = $extension['key'];
-      }
+      \Civi::$statics[__CLASS__]['activeExtensions'] = array_column($query['values'], 'key');
     }
 
-    if (!in_array($extension_key, $active_extension_list)) {
-      throw new CRM_Exception("Required extension '{$extension_key}' not active/installed.");
+    if (!in_array($extension_key, \Civi::$statics[__CLASS__]['activeExtensions'])) {
+      throw new CRM_Donutapp_Processor_Exception("Required extension '{$extension_key}' not active/installed.");
     }
   }
 

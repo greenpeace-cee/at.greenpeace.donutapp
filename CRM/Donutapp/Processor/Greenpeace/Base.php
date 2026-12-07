@@ -9,8 +9,8 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
   {
     // make sure we have all the extensions
     $this->assertExtensionInstalled('de.systopia.xcm');
-    $this->assertExtensionInstalled('de.systopia.contract');
-    $this->assertExtensionInstalled('org.project60.sepa');
+    $this->assertExtensionInstalled('de.systopia.identitytracker');
+    $this->assertExtensionInstalled('be.aivl.streetimport');
     $this->assertExtensionInstalled('com.cividesk.normalize');
   }
 

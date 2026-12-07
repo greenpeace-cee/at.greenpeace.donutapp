@@ -2,6 +2,10 @@
 
 class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_Greenpeace_Base {
 
+  public function verifySetup() {
+    parent::verifySetup();
+    $this->assertExtensionInstalled('at.greenpeace.gpapi');
+  }
 
   /**
    * Should we defer importing this petititon?

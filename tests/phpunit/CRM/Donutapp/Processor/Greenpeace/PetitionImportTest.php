@@ -40,8 +40,8 @@ class CRM_Donutapp_Processor_Greenpeace_PetitionImportTest extends CRM_Donutapp_
     $petition = $this->petition([
       'uid' => 12345,
       'petition_id' => (string) $this->surveyId,
-      'donor_street' => ' Landstraße',
-      'donor_house_number' => '13 ',
+      'donor_street' => ' Landstraße ',
+      'donor_house_number' => ' 13 ',
       'newsletter_optin' => '1',
     ]);
     $this->api->records['petitions'] = [$petition];

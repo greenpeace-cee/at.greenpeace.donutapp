@@ -559,6 +559,14 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
       'on_hold true' => [['on_hold' => TRUE, 'status' => 'approved'], FALSE],
       'status pending' => [['on_hold' => NULL, 'status' => 'pending'], FALSE],
       'status live' => [['on_hold' => NULL, 'status' => 'live'], TRUE],
+      'welcome email queued, created 10 minutes ago' => [
+        ['welcome_email_status' => 'queued', 'createtime' => gmdate('Y-m-d\TH:i:s.000000\Z', strtotime('-10 minutes'))],
+        FALSE,
+      ],
+      'welcome email queued, created 2 hours ago' => [
+        ['welcome_email_status' => 'queued', 'createtime' => gmdate('Y-m-d\TH:i:s.000000\Z', strtotime('-2 hours'))],
+        TRUE,
+      ],
     ];
   }
 

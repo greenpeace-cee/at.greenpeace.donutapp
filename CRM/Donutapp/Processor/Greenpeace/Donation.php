@@ -28,9 +28,8 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
     // Welcome email is in queue or being retried
     $pending = in_array($donation->welcome_email_status, ['queued', 'retrying']);
     $created = new DateTime($donation->createtime);
-    $created->setTimezone(new DateTimeZone(date_default_timezone_get()));
     // Welcome email was created in the last hour
-    $recent = new DateTime() < $created->modify('-1 hour');
+    $recent = new DateTime() < $created->modify('+1 hour');
     return $this->isOnHold($donation) || ($pending && $recent);
   }
 

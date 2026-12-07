@@ -22,7 +22,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
     $pending = in_array($petition->welcome_email_status, ['queued', 'retrying']);
     $created = new DateTime($petition->createtime);
     // Welcome email was created in the last hour
-    $recent = new DateTime() < $created->modify('-1 hour');
+    $recent = new DateTime() < $created->modify('+1 hour');
     return $this->isOnHold($petition) || ($pending && $recent);
   }
 

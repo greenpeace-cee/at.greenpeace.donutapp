@@ -290,6 +290,19 @@ class CRM_Donutapp_Processor_Greenpeace_PetitionImportTest extends CRM_Donutapp_
       'status conditionally-approved' => [['on_hold' => NULL, 'status' => 'conditionally-approved'], TRUE],
       'status live' => [['on_hold' => NULL, 'status' => 'live'], TRUE],
       'status pending' => [['on_hold' => NULL, 'status' => 'pending'], FALSE],
+      // the welcome email is still being sent: wait up to an hour for its status
+      'welcome email queued, created 10 minutes ago' => [
+        ['welcome_email_status' => 'queued', 'createtime' => gmdate('Y-m-d\TH:i:s.000000\Z', strtotime('-10 minutes'))],
+        FALSE,
+      ],
+      'welcome email retrying, created 10 minutes ago' => [
+        ['welcome_email_status' => 'retrying', 'createtime' => gmdate('Y-m-d\TH:i:s.000000\Z', strtotime('-10 minutes'))],
+        FALSE,
+      ],
+      'welcome email sent, created 10 minutes ago' => [
+        ['welcome_email_status' => 'sent', 'createtime' => gmdate('Y-m-d\TH:i:s.000000\Z', strtotime('-10 minutes'))],
+        TRUE,
+      ],
       'welcome email queued, created 2 hours ago' => [
         ['welcome_email_status' => 'queued', 'createtime' => gmdate('Y-m-d\TH:i:s.000000\Z', strtotime('-2 hours'))],
         TRUE,

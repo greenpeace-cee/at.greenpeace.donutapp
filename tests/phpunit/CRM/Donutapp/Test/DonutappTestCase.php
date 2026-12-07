@@ -491,6 +491,40 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
   }
 
   /**
+   * Make the next API3 call to an entity and action throw a PHP error.
+   */
+  protected function failNextApiCall(string $entity, string $action, \Throwable $error): void {
+    $listener = function ($event) use ($entity, $action, $error, &$listener) {
+      $request = $event->getApiRequest();
+      if (is_array($request) && ($request['version'] ?? NULL) == 3
+        && strtolower($request['entity']) === strtolower($entity)
+        && strtolower($request['action']) === strtolower($action)) {
+        \Civi::dispatcher()->removeListener('civi.api.prepare', $listener);
+        throw $error;
+      }
+    };
+    \Civi::dispatcher()->addListener('civi.api.prepare', $listener, \Civi\API\Events::W_EARLY);
+  }
+
+  /**
+   * Assert that $callback leaves the transaction state as it found it: no
+   * transaction left open, none closed.
+   */
+  protected function assertTransactionUnchanged(callable $callback): void {
+    $manager = \Civi\Core\Transaction\Manager::singleton();
+    $refCount = function ($frame) {
+      return $frame ? \Closure::bind(function () {
+        return $this->refCount;
+      }, $frame, $frame)() : NULL;
+    };
+    $frame = $manager->getFrame();
+    $count = $refCount($frame);
+    $callback();
+    $this->assertSame($frame, $manager->getFrame());
+    $this->assertSame($count, $refCount($manager->getFrame()));
+  }
+
+  /**
    * Parameters of the recorded API3 calls to an entity and action.
    */
   protected function getApiCallParams(string $entity, string $action): array {

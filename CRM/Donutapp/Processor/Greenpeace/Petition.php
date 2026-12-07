@@ -44,7 +44,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
       try {
         $this->processWithTransaction($petition);
       }
-      catch (Exception $e) {
+      catch (Throwable $e) {
         // Create Import Error Activity
         CRM_Donutapp_Util::createImportError('Petition', $e, $petition);
       }
@@ -63,7 +63,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
     try {
       $this->processPetition($petition);
     }
-    catch (Exception $e) {
+    catch (Throwable $e) {
       $tx->rollback();
       throw $e;
     }

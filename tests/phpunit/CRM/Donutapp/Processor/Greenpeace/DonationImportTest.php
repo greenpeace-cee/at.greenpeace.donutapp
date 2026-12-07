@@ -241,6 +241,27 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
     ];
   }
 
+  /**
+   * A PHP error is an import error of that donation only.
+   */
+  public function testPhpErrorCreatesImportError(): void {
+    $failing = $this->donation();
+    $valid = $this->donation(['donor_email' => 'next@example.org']);
+    $this->api->records['donations'] = [$failing, $valid];
+    $this->failNextApiCall('Contact', 'getorcreate', new \TypeError('Something went wrong'));
+
+    $this->assertTransactionUnchanged(function () {
+      $this->runImport('DonutDonation');
+    });
+
+    $messages = $this->getImportErrorMessages();
+    $this->assertCount(1, $messages);
+    $this->assertStringStartsWith('TypeError: Something went wrong in ', $messages[0]);
+    $this->assertStringContainsString('<h3>Backtrace:</h3>', $this->getImportErrors()[0]['details']);
+    $this->assertSame([$valid['uid']], $this->api->confirmedUids('donations'));
+    $this->assertCount(1, $this->getMemberships($this->findContactByEmail('next@example.org')['id']));
+  }
+
   public function testMembershipTypeWithoutMapping(): void {
     $typeId = $this->createMembershipType('Landwirtschaft');
     $this->api->records['donations'] = [$this->donation(['membership_type' => 'Landwirtschaft'])];

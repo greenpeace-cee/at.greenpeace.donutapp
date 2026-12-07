@@ -54,7 +54,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
         $donation->fetchPdf();
         $this->processWithTransaction($donation);
       }
-      catch (Exception $e) {
+      catch (Throwable $e) {
         CRM_Core_Error::debug_log_message(
           'Uncaught Exception in CRM_Donutapp_Processor_Donation::process'
         );
@@ -80,7 +80,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
     try {
       $this->processDonation($donation);
     }
-    catch (Exception $e) {
+    catch (Throwable $e) {
       $tx->rollback();
       throw $e;
     }

@@ -326,6 +326,25 @@ class CRM_Donutapp_Processor_Greenpeace_PetitionImportTest extends CRM_Donutapp_
     $this->assertSame([$valid['uid']], $this->api->confirmedUids('petitions'));
   }
 
+  /**
+   * A PHP error is an import error of that petition only.
+   */
+  public function testPhpErrorCreatesImportError(): void {
+    $failing = $this->petition(['petition_id' => (string) $this->surveyId]);
+    $valid = $this->petition(['petition_id' => (string) $this->surveyId, 'donor_email' => 'next@example.org']);
+    $this->api->records['petitions'] = [$failing, $valid];
+    $this->failNextApiCall('Engage', 'signpetition', new \Error('Something went wrong'));
+
+    $this->assertTransactionUnchanged(function () {
+      $this->runImport('DonutPetition');
+    });
+
+    $messages = $this->getImportErrorMessages();
+    $this->assertCount(1, $messages);
+    $this->assertStringStartsWith('Error: Something went wrong in ', $messages[0]);
+    $this->assertSame([$valid['uid']], $this->api->confirmedUids('petitions'));
+  }
+
   public function testConfirmParameter(): void {
     $this->api->records['petitions'] = [
       $this->petition(['petition_id' => (string) $this->surveyId]),

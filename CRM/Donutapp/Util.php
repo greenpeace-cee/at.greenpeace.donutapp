@@ -11,7 +11,7 @@ class CRM_Donutapp_Util {
                 <pre>' . $message . "</pre>
                 <h3>Context:</h3>
                 <pre>" . print_r($context, TRUE) . '</pre>';
-    if (is_object($message) && $message instanceof Exception) {
+    if ($message instanceof Throwable) {
       $details .= '<h3>Backtrace:</h3><pre>' . $message->getTraceAsString() . '</pre>';
     }
     $params = [

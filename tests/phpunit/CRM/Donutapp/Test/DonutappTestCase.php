@@ -114,7 +114,7 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
         'webshoptools',
       ])
       ->installMe(__DIR__)
-      ->callback([self::class, 'createSiteConfiguration'], 'site-configuration-v6')
+      ->callback([self::class, 'createSiteConfiguration'], 'site-configuration-v7')
       ->apply();
   }
 
@@ -167,6 +167,13 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
       'linked_membership' => ['data_type' => 'Int', 'html_type' => 'Text'],
       'linked_contribution' => ['data_type' => 'Int', 'html_type' => 'Text'],
     ]);
+
+    // gpapi stores emails and phones with location type 1. Production has it.
+    // Test databases on 6.x start the IDs elsewhere.
+    if (!\CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_location_type WHERE id = 1')) {
+      \CRM_Core_DAO::executeQuery("INSERT INTO civicrm_location_type (id, name, display_name, is_reserved, is_active, is_default)
+        VALUES (1, 'Location_1', 'Location 1', 0, 1, 0)");
+    }
 
     // identitytracker maps dialoger_data.dialoger_id to identifier type "dialoger_id"
     OptionValue::create(FALSE)

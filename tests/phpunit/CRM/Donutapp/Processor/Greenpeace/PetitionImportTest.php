@@ -11,6 +11,12 @@ use Civi\Api4\Survey;
 class CRM_Donutapp_Processor_Greenpeace_PetitionImportTest extends CRM_Donutapp_Test_DonutappTestCase {
 
   /**
+   * gpapi treats petition IDs above 100000 as case types. Production's
+   * surveys have low IDs. Test databases on 6.x start the IDs higher.
+   */
+  private const SURVEY_ID = 14;
+
+  /**
    * @var int
    */
   private $surveyId;
@@ -24,11 +30,16 @@ class CRM_Donutapp_Processor_Greenpeace_PetitionImportTest extends CRM_Donutapp_
     parent::setUp();
     $this->timezone = date_default_timezone_get();
     date_default_timezone_set('Europe/Vienna');
-    $this->surveyId = Survey::create(FALSE)
+    $surveyId = Survey::create(FALSE)
       ->addValue('title', 'Save the Whales')
       ->addValue('activity_type_id:name', 'Petition')
       ->execute()
       ->single()['id'];
+    $this->surveyId = self::SURVEY_ID;
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_survey SET id = %1 WHERE id = %2', [
+      1 => [$this->surveyId, 'Integer'],
+      2 => [$surveyId, 'Integer'],
+    ]);
   }
 
   public function tearDown(): void {

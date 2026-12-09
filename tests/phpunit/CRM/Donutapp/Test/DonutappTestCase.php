@@ -467,7 +467,7 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
       ->addSelect('*', 'source_contact_id', 'status_id:name', 'medium_id:name',
         'engagement_campaign.engagement_campaign', 'petition_information.petition_dialoger')
       ->addWhere('activity_type_id:name', '=', $type)
-      ->addWhere('target_contact_id', '=', $targetContactId)
+      ->addWhere('target_contact_id', 'CONTAINS', $targetContactId)
       ->addOrderBy('id')
       ->execute();
   }

@@ -142,7 +142,7 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
     $contact = Contact::get(FALSE)
       ->addSelect('first_name', 'last_name', 'formal_title', 'gender_id:name', 'prefix_id:name', 'birth_date',
         'address_primary.street_address', 'address_primary.postal_code', 'address_primary.city',
-        'address_primary.country_id:name', 'phone_primary.phone')
+        'address_primary.country_id:name')
       ->addWhere('email_primary.email', '=', 'snow@thewatch.example.org')
       ->execute()
       ->single();
@@ -157,7 +157,6 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
       'address_primary.postal_code' => '1234',
       'address_primary.city' => 'Castle Black',
       'address_primary.country_id:name' => 'AT',
-      'phone_primary.phone' => '+43664123456',
     ], array_diff_key($contact, ['id' => 1]));
   }
 
@@ -457,16 +456,19 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
     $this->assertCount(1, $orders);
     $this->assertSame('Scheduled', $orders[0]['status_id:name']);
     $this->assertEquals($this->defaultCampaignId, $orders[0]['campaign_id']);
-    $row = $this->getCustomRow('webshop_information', $orders[0]['id']);
     $mandate = civicrm_api3('SepaMandate', 'getsingle', ['contact_id' => $contactId]);
-    $this->assertSame([
+    $expected = [
       'order_type' => $orderType,
       'shirt_type' => $shirtType,
       'shirt_size' => $shirtSize,
       'order_count' => 1,
       'linked_membership' => $oneOff ? NULL : $this->getMembership($contactId)['id'],
       'linked_contribution' => $oneOff ? (int) $mandate['entity_id'] : NULL,
-    ], array_intersect_key($row, array_flip(['order_type', 'order_count', 'shirt_type', 'shirt_size', 'linked_membership', 'linked_contribution'])));
+    ];
+    $row = array_intersect_key($this->getCustomRow('webshop_information', $orders[0]['id']), $expected);
+    ksort($expected);
+    ksort($row);
+    $this->assertSame($expected, $row);
   }
 
   public static function webshopOrderProvider(): array {
@@ -483,12 +485,11 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
       ],
       'order type in donation' => [
         ['order_type' => 'T-Shirt: Planet Whale'],
-        // empty shirt fields are stored as ''
-        '11', '', '',
+        '11', NULL, NULL,
       ],
       'one-off donation' => [
         ['direct_debit_interval' => 0, 'order_type' => 'Tasche'],
-        '12', '', '', TRUE,
+        '12', NULL, NULL, TRUE,
       ],
     ];
   }

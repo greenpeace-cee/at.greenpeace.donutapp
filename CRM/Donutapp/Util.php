@@ -5,8 +5,11 @@ use Civi\Api4\Contact;
 use Civi\Api4\OptionValue;
 
 class CRM_Donutapp_Util {
-  // @TODO: use a more generic name/type
-  static $IMPORT_ERROR_ACTIVITY_TYPE = 'streetimport_error';
+  /**
+   * @var string
+   * @todo use a more generic name/type
+   */
+  public static $IMPORT_ERROR_ACTIVITY_TYPE = 'streetimport_error';
 
   public static function createImportError($component, $message, $context = NULL) {
     $details = '<h3>Error:</h3>
@@ -37,7 +40,7 @@ class CRM_Donutapp_Util {
    *
    * @return string
    * @throws \CRM_Donutapp_Processor_Exception
-   *   if no option matches
+   *   If no option matches.
    */
   public static function getOptionValue(string $optionGroup, string $fieldName, string $text): string {
     $options = OptionValue::get(FALSE)

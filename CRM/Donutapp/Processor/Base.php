@@ -9,7 +9,7 @@ abstract class CRM_Donutapp_Processor_Base {
    * If something's wrong, throw an exception
    *
    * @throws Exception
-   *  if anything's wrong
+   *   If anything's wrong.
    */
   abstract public function verifySetup();
 
@@ -31,7 +31,7 @@ abstract class CRM_Donutapp_Processor_Base {
    *   the key of the extension, e.g. de.systopia.xcm
    *
    * @throws CRM_Donutapp_Processor_Exception
-   *   if the extension is not installed/active
+   *   If the extension is not installed/active.
    */
   public function assertExtensionInstalled($extension_key) {
     if (!isset(\Civi::$statics[__CLASS__]['activeExtensions'])) {

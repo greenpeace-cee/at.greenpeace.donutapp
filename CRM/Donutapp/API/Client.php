@@ -7,22 +7,22 @@ class CRM_Donutapp_API_Client {
   const API_ENDPOINT = 'https://app.formunauts.com/api/v2/ ';
   const OAUTH2_ENDPOINT = 'https://app.formunauts.com/o/token/';
 
-  static $apiEndpoint = self::API_ENDPOINT;
-  static $oauth2Endpoint = self::OAUTH2_ENDPOINT;
-  static $clientId = NULL;
-  static $clientSecret = NULL;
-  static $accessToken = NULL;
-  static $userAgent = NULL;
+  public static $apiEndpoint = self::API_ENDPOINT;
+  public static $oauth2Endpoint = self::OAUTH2_ENDPOINT;
+  public static $clientId = NULL;
+  public static $clientSecret = NULL;
+  public static $accessToken = NULL;
+  public static $userAgent = NULL;
 
   /**
    * @var Client
    */
-  static $client = NULL;
+  public static $client = NULL;
 
   /**
    * @var Client
    */
-  static $oauth2Client = NULL;
+  public static $oauth2Client = NULL;
 
   /**
    * Set the API endpoint

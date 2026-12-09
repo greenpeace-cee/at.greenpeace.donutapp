@@ -213,7 +213,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
 
     // Start date
     $now = new DateTime();
-    $contract_start_date = DateTime::createFromFormat('Y-m-d', $donation->contract_start_date);
+    $contract_start_date = DateTime::createFromFormat('Y-m-d', $donation->contract_start_date ?? '');
 
     if ($frequency >= 1 && 12 % $frequency !== 0) {
       throw new CRM_Donutapp_Processor_Exception(

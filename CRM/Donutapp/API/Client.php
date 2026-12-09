@@ -167,7 +167,7 @@ class CRM_Donutapp_API_Client {
    *
    * @return bool|string
    */
-  public static function buildUri($endpoint, array $params = NULL) {
+  public static function buildUri($endpoint, ?array $params = NULL) {
     $uri = self::sanitizeEndpoint($endpoint);
     if (!is_null($params)) {
       $uri .= '?' . http_build_query($params);

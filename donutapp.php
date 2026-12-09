@@ -60,5 +60,4 @@ function donutapp_civicrm_navigationMenu(&$menu) {
     'operator' => 'OR',
     'separator' => 0,
   ));
-  _donutapp_civix_navigationMenu($menu);
 } // */

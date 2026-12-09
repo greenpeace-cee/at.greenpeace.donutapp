@@ -116,6 +116,26 @@ class CRM_Donutapp_API_WorkshiftSyncTest extends CRM_Donutapp_Test_DonutappTestC
     $this->sync();
   }
 
+  /**
+   * The sync doesn't depend on the permissions of the user running it.
+   */
+  public function testSyncWithoutPermissions(): void {
+    $this->createWorkshift($this->dialogerId, 102, 5, '2026-01-14', 8.5);
+    $this->createWorkshift($this->dialogerId, 103, 5, '2026-01-16', 8.5);
+    $this->api->records['teams'] = [
+      $this->team(158, [
+        $this->shift(101, 11, 5, '2026-01-15'),
+        $this->shift(102, 11, 6, '2026-01-14'),
+      ]),
+    ];
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+
+    $result = $this->sync();
+
+    $this->assertSame(['total' => 2, 'created' => 1, 'updated' => 1, 'deleted' => 1], $result['values']);
+    $this->assertSame([101, 102], array_column($this->getWorkshiftRows(), 'external_id'));
+  }
+
   public function testOffsetDate(): void {
     $this->createWorkshift($this->dialogerId, 101, 5, '2025-12-31', 1.5);
     $this->api->records['teams'] = [

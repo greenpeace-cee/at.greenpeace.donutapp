@@ -51,7 +51,7 @@ class CRM_Donutapp_API_Workshift {
     }
 
     foreach (array_keys($not_found) as $ext_id) {
-      CustomValue::delete('fundraiser_workshift')
+      CustomValue::delete('fundraiser_workshift', FALSE)
         ->addWhere('external_id', '=', $ext_id)
         ->execute();
 
@@ -67,7 +67,7 @@ class CRM_Donutapp_API_Workshift {
     $page_size = 50;
 
     while (TRUE) {
-      $workshifts = CustomValue::get('fundraiser_workshift')
+      $workshifts = CustomValue::get('fundraiser_workshift', FALSE)
         ->addSelect('external_id')
         ->setLimit($page_size)
         ->setOffset($page++ * $page_size)
@@ -181,14 +181,14 @@ class CRM_Donutapp_API_Workshift {
   private static function importFundraiserWorkshift($params, &$count) {
     $count['total']++;
 
-    $fr_shift = CustomValue::get('fundraiser_workshift')
+    $fr_shift = CustomValue::get('fundraiser_workshift', FALSE)
       ->addWhere('external_id', '=', $params['external_id'])
       ->setLimit(1)
       ->execute()
       ->first();
 
     if (is_null($fr_shift)) {
-      CustomValue::create('fundraiser_workshift')
+      CustomValue::create('fundraiser_workshift', FALSE)
         ->addValue('date'        , $params['date'])
         ->addValue('entity_id'   , $params['entity_id'])
         ->addValue('hours'       , $params['hours'])
@@ -207,7 +207,7 @@ class CRM_Donutapp_API_Workshift {
       || $fr_shift['workshift_id'] != $params['workshift_id']
       || $fr_shift['entity_id'] != $params['entity_id']
     ) {
-      CustomValue::update('fundraiser_workshift')
+      CustomValue::update('fundraiser_workshift', FALSE)
         ->addWhere('external_id', '=', $fr_shift['external_id'])
         ->addValue('date', $params['date'])
         ->addValue('hours', $params['hours'])

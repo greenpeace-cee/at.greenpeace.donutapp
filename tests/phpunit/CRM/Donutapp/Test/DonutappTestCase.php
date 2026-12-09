@@ -312,6 +312,7 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
   public function tearDown(): void {
     \Civi::dispatcher()->removeListener('civi.api.prepare', $this->apiCallRecorder);
     \CRM_Core_Session::singleton()->set('userID', NULL);
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
     $this->resetStatics();
     // the importers store PDFs; the rollback doesn't remove them
     foreach (array_diff($this->listUploadedFiles(), $this->uploadedFiles) as $file) {

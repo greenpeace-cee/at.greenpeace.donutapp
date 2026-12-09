@@ -88,9 +88,7 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
 
   public function setUpHeadless(): CiviEnvBuilder {
     return \Civi\Test::headless()
-      ->callback(function () {
-        \CRM_Core_BAO_ConfigSetting::enableComponent('CiviCampaign');
-      }, 'CiviCampaign')
+      ->callback([self::class, 'createSiteActivityTypes'], 'site-activity-types-v2')
       // Called by the importers: xcm (Contact.getorcreate), gpapi
       // (Engage.signpetition), contract (Contract.create, BankingLogic), sepa
       // (SepaMandate.createfull), identitytracker (Contact.findbyidentity),
@@ -119,15 +117,33 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
   }
 
   /**
+   * Components and activity types production has before the extensions are
+   * installed. Managed custom groups of the extensions extend them (gpapi's
+   * source_contact_data: Open Case, Petition, Webshop Order, Ratgeber
+   * verschickt, anonymisation_request).
+   */
+  public static function createSiteActivityTypes(): void {
+    \CRM_Core_BAO_ConfigSetting::enableComponent('CiviCampaign');
+    \CRM_Core_BAO_ConfigSetting::enableComponent('CiviCase');
+    $activityTypes = [
+      'Online_Mailing' => 'Online Mailing',
+      'Bounce' => 'Bounce',
+      'Webshop Order' => 'Webshop Order',
+      'Ratgeber verschickt' => 'Ratgeber verschickt',
+      'anonymisation_request' => 'Anonymisation Request',
+    ];
+    foreach ($activityTypes as $name => $label) {
+      self::createOptionValue('activity_type', $name, $label);
+    }
+  }
+
+  /**
    * Site configuration that production has and no extension creates.
    *
    * Creates only what doesn't exist: later versions of dependencies manage
    * some of it (webshoptools: webshop_information and its option groups).
    */
   public static function createSiteConfiguration(): void {
-    foreach (['Online_Mailing' => 'Online Mailing', 'Bounce' => 'Bounce', 'Webshop Order' => 'Webshop Order'] as $name => $label) {
-      self::createOptionValue('activity_type', $name, $label);
-    }
     self::createOptionGroup('email_provider', ['Mailingwork' => '1', 'Formunauts' => '2']);
     self::createOptionGroup('mailing_type', ['Standard' => '1', 'Transactional' => '2', 'Campaign' => '3']);
     self::createOptionGroup('bounce_type', ['Hardbounce' => '1', 'Softbounce' => '2']);

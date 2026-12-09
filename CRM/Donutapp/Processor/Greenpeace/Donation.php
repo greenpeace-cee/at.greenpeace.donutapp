@@ -286,7 +286,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
       $contribution_id = reset($sepa_mandate_result['values'])['entity_id'];
 
       // Store the contribution file
-      $file = self::storeContributionFile("{$donation->person_id}.pdf", $donation->pdf_content, $contribution_id);
+      $file = self::storeFile("{$donation->person_id}.pdf", $donation->pdf_content);
 
       // Set custom fields for the associated contribution
       Api4\Contribution::update(FALSE)
@@ -344,56 +344,39 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
   }
 
   /**
-   * Store the contract PDF as a File entity
+   * Store the contract PDF and link it to the membership
    *
-   * @todo this should ideally be implemented using the Attachment.create API,
-   *       which is not possible as of Civi 5.7 due to an overly-sensitive
-   *       permission check. Switch to Attachment.create once
-   *       https://lab.civicrm.org/dev/core/issues/690 lands.
+   * @param string $fileName
+   * @param string $content
+   * @param int $membershipId
    *
-   * @param $fileName
-   * @param $content
-   * @param $membershipId
-   *
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function storeContractFile($fileName, $content, $membershipId) {
-    $config = CRM_Core_Config::singleton();
-    $uri = CRM_Utils_File::makeFileName($fileName);
-    $path = $config->customFileUploadDir . DIRECTORY_SEPARATOR . $uri;
-    file_put_contents($path, $content);
-    $file = civicrm_api3('File', 'create', [
-      'mime_type' => 'application/pdf',
-      'uri' => $uri,
-    ]);
-    $custom_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('contract_file', 'membership_general');
+    $file = self::storeFile($fileName, $content);
     civicrm_api3('custom_value', 'create', [
       'entity_id' => $membershipId,
-      $custom_field => $file['id'],
+      CRM_Core_BAO_CustomField::getShortNameFromLongName('membership_general.contract_file') => $file['id'],
     ]);
   }
 
   /**
-   * Store the contribution PDF as a File entity
+   * Store a PDF as a File entity
    *
-   * @param $file_name
-   * @param $content
-   * @param $contribution_id
+   * @param string $fileName
+   * @param string $content
    *
-   * @returns int
+   * @return array
+   *   the File record
+   * @throws \CRM_Core_Exception
    */
-  private static function storeContributionFile($file_name, $content, $contribution_id) {
-    $config = CRM_Core_Config::singleton();
-    $uri = CRM_Utils_File::makeFileName($file_name);
-    $path = $config->customFileUploadDir . DIRECTORY_SEPARATOR . $uri;
-
-    file_put_contents($path, $content);
-
+  private static function storeFile($fileName, $content) {
     return Api4\File::create(FALSE)
       ->addValue('mime_type', 'application/pdf')
-      ->addValue('uri', $uri)
+      ->addValue('file_name', $fileName)
+      ->addValue('content', (string) $content)
       ->execute()
-      ->first();
+      ->single();
   }
 
   /**

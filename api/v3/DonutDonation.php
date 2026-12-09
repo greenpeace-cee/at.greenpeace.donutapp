@@ -1,5 +1,4 @@
 <?php
-use CRM_Donutapp_ExtensionUtil as E;
 
 /**
  * DonutDonation.import API specification (optional)

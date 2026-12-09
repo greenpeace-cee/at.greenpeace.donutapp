@@ -114,7 +114,7 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
         'webshoptools',
       ])
       ->installMe(__DIR__)
-      ->callback([self::class, 'createSiteConfiguration'], 'site-configuration-v7')
+      ->callback([self::class, 'createSiteConfiguration'], 'site-configuration-v8')
       ->apply();
   }
 
@@ -132,6 +132,8 @@ abstract class CRM_Donutapp_Test_DonutappTestCase extends \PHPUnit\Framework\Tes
     self::createOptionGroup('mailing_type', ['Standard' => '1', 'Transactional' => '2', 'Campaign' => '3']);
     self::createOptionGroup('bounce_type', ['Hardbounce' => '1', 'Softbounce' => '2']);
     self::createOptionGroup('order_type', ['T-Shirt: Planet Whale' => '11', 'Tasche' => '12']);
+    // production's order types often have a name that differs from the label
+    self::createOptionValue('order_type', 'T_Shirt_Regenbogen_Taube', 'T-Shirt: Regenbogen Taube', '40');
     self::createOptionGroup('shirt_type', ['Herren' => 'M', 'Damen' => 'W', 'Kinder' => 'C']);
     self::createOptionGroup('shirt_size', ['S' => 'S', 'M' => 'M', 'L' => 'L', 'XL' => 'XL']);
 

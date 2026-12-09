@@ -244,6 +244,14 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
         ['direct_debit_interval' => 0, 'contract_start_date' => NULL],
         "CRM_Core_Exception: [0: Invalid contract_start_date ''",
       ],
+      'unknown order type' => [
+        ['order_type' => 'Unbekannt'],
+        "CRM_Core_Exception: [0: 'Unbekannt' is not a valid option for field order_type",
+      ],
+      'unknown shirt size' => [
+        ['shirt_type' => 'T-Shirt Modell:Herren', 'shirt_size' => 'T-Shirt Größe:XXL'],
+        "CRM_Core_Exception: [0: 'XXL' is not a valid option for field shirt_size",
+      ],
       'invalid fundraiser code' => [
         ['fundraiser_code' => 'unknown'],
         'CRM_Core_Exception: [0: Could not create dialoger.',
@@ -550,6 +558,14 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
       'order type in donation' => [
         ['order_type' => 'T-Shirt: Planet Whale'],
         '11', NULL, NULL,
+      ],
+      'order type label' => [
+        ['order_type' => 'T-Shirt: Regenbogen Taube', 'shirt_type' => 'T-Shirt Modell:Herren', 'shirt_size' => 'T-Shirt Größe:L'],
+        '40', 'M', 'L',
+      ],
+      'order type name' => [
+        ['order_type' => 'T_Shirt_Regenbogen_Taube'],
+        '40', NULL, NULL,
       ],
       'one-off donation' => [
         ['direct_debit_interval' => 0, 'order_type' => 'Tasche'],

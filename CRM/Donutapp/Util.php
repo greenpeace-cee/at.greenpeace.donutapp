@@ -1,6 +1,8 @@
 <?php
 
+use Civi\Api4\Activity;
 use Civi\Api4\Contact;
+use Civi\Api4\OptionValue;
 
 class CRM_Donutapp_Util {
   // @TODO: use a more generic name/type
@@ -14,13 +16,42 @@ class CRM_Donutapp_Util {
     if ($message instanceof Throwable) {
       $details .= '<h3>Backtrace:</h3><pre>' . $message->getTraceAsString() . '</pre>';
     }
-    $params = [
-      'activity_type_id' => self::$IMPORT_ERROR_ACTIVITY_TYPE,
-      'subject'          => 'DonutApp ' . $component . ' Error',
-      'status_id'        => 'Scheduled',
-      'details'          => $details,
-    ];
-    civicrm_api3('Activity', 'create', $params);
+    Activity::create(FALSE)
+      ->addValue('source_contact_id', CRM_Core_Session::getLoggedInContactID())
+      ->addValue('activity_type_id:name', self::$IMPORT_ERROR_ACTIVITY_TYPE)
+      ->addValue('subject', 'DonutApp ' . $component . ' Error')
+      ->addValue('status_id:name', 'Scheduled')
+      ->addValue('details', $details)
+      ->execute();
+  }
+
+  /**
+   * Get the value of an option given by value, name or label
+   *
+   * Matches like API3 did: value, then name, then label, ignoring case.
+   *
+   * @param string $optionGroup
+   * @param string $fieldName
+   *   for the error message
+   * @param string $text
+   *
+   * @return string
+   * @throws \CRM_Donutapp_Processor_Exception
+   *   if no option matches
+   */
+  public static function getOptionValue(string $optionGroup, string $fieldName, string $text): string {
+    $options = OptionValue::get(FALSE)
+      ->addSelect('value', 'name', 'label')
+      ->addWhere('option_group_id:name', '=', $optionGroup)
+      ->execute();
+    foreach (['value', 'name', 'label'] as $key) {
+      foreach ($options as $option) {
+        if (mb_strtolower((string) $option[$key]) === mb_strtolower($text)) {
+          return $option['value'];
+        }
+      }
+    }
+    throw new CRM_Donutapp_Processor_Exception("'{$text}' is not a valid option for field {$fieldName}");
   }
 
   public static function getGender(CRM_Donutapp_API_Entity $entity) {

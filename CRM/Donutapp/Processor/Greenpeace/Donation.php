@@ -397,29 +397,24 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
 
     if (empty($order_type)) {
       $order_type_map = Civi::settings()->get('donutapp_order_type_map');
-      $order_type = $order_type_map[$membership_type] ?? $order_type_map['default'];
+      $order_type = $order_type_map[$membership_type ?? ''] ?? $order_type_map['default'] ?? NULL;
     }
 
-    $params = [
-      'target_id'        => $contactId,
-      'activity_type_id' => 'Webshop Order',
-      'status_id'        => 'Scheduled',
-      'campaign_id'      => $this->getCampaign($donation),
-      'subject'          => "order type {$order_type} {$shirt_type}/{$shirt_size} AND number of items 1",
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('order_type', 'webshop_information') =>
-        $order_type,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('order_count', 'webshop_information') =>
-        1,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('shirt_type', 'webshop_information') =>
-        $shirt_type,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('shirt_size', 'webshop_information')  =>
-        $shirt_size,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('linked_membership', 'webshop_information') =>
-        $contractResult['membership_id'] ?? NULL,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('linked_contribution', 'webshop_information') =>
-        $contractResult['contribution_id'] ?? NULL,
-    ];
-    return civicrm_api3('Activity', 'create', $params);
+    return Api4\Activity::create(FALSE)
+      ->addValue('source_contact_id', CRM_Core_Session::getLoggedInContactID())
+      ->addValue('target_contact_id', [$contactId])
+      ->addValue('activity_type_id:name', 'Webshop Order')
+      ->addValue('status_id:name', 'Scheduled')
+      ->addValue('campaign_id', $this->getCampaign($donation))
+      ->addValue('subject', "order type {$order_type} {$shirt_type}/{$shirt_size} AND number of items 1")
+      ->addValue('webshop_information.order_type', empty($order_type) ? NULL : CRM_Donutapp_Util::getOptionValue('order_type', 'order_type', $order_type))
+      ->addValue('webshop_information.order_count', 1)
+      ->addValue('webshop_information.shirt_type', $shirt_type === '' ? NULL : CRM_Donutapp_Util::getOptionValue('shirt_type', 'shirt_type', $shirt_type))
+      ->addValue('webshop_information.shirt_size', $shirt_size === '' ? NULL : CRM_Donutapp_Util::getOptionValue('shirt_size', 'shirt_size', $shirt_size))
+      ->addValue('webshop_information.linked_membership', $contractResult['membership_id'] ?? NULL)
+      ->addValue('webshop_information.linked_contribution', $contractResult['contribution_id'] ?? NULL)
+      ->execute()
+      ->single();
   }
 
   /**

@@ -106,6 +106,16 @@ class CRM_Donutapp_API_WorkshiftSyncTest extends CRM_Donutapp_Test_DonutappTestC
     ], $this->getWorkshiftRows());
   }
 
+  public function testUnknownWorkShiftFailsSync(): void {
+    $this->api->records['teams'] = [
+      $this->team(158, [$this->shift(101, 11, 99, '2026-01-15')]),
+    ];
+
+    $this->expectException(CRM_Core_Exception::class);
+    $this->expectExceptionMessage('Unknown work shift 99 in fundraiser work shift 101');
+    $this->sync();
+  }
+
   public function testOffsetDate(): void {
     $this->createWorkshift($this->dialogerId, 101, 5, '2025-12-31', 1.5);
     $this->api->records['teams'] = [

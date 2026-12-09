@@ -37,6 +37,9 @@ class CRM_Donutapp_API_Workshift {
       // only import if this is a non-ignored dialoger
       if (is_null($dialoger)) continue;
       $workshift = self::getWorkshift($fr_shift['work_shift']);
+      if (is_null($workshift)) {
+        throw new CRM_Core_Exception("Unknown work shift {$fr_shift['work_shift']} in fundraiser work shift {$fr_shift['id']}");
+      }
 
       self::importFundraiserWorkshift([
         'date'         => $fr_shift['date'],

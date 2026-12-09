@@ -64,7 +64,7 @@ class CRM_Donutapp_API_Client {
    * Get the user agent for HTTP requests
    *
    * @return string|null
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   public static function getUserAgent() {
     if (is_null(self::$userAgent)) {
@@ -117,7 +117,7 @@ class CRM_Donutapp_API_Client {
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   public static function getAccessToken() {
     try {
@@ -180,7 +180,7 @@ class CRM_Donutapp_API_Client {
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   public static function bootstrap() {
     if (is_null(self::$accessToken)) {
@@ -201,7 +201,7 @@ class CRM_Donutapp_API_Client {
    * @return mixed
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function sendJSONRequest($method, $uri, $body = NULL) {
@@ -252,7 +252,7 @@ class CRM_Donutapp_API_Client {
    * @return mixed
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function get($uri) {
@@ -276,7 +276,7 @@ class CRM_Donutapp_API_Client {
    * @return mixed
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function postJSON($uri, array $data) {

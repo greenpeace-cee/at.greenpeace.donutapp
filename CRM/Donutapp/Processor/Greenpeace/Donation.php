@@ -45,7 +45,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public function process() {
@@ -100,7 +100,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    * @throws \CRM_Donutapp_Processor_Exception
    * @throws \Exception
@@ -153,7 +153,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    * @param \CRM_Donutapp_API_Donation $donation
    *
    * @return mixed
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function createContact(CRM_Donutapp_API_Donation $donation) {
 
@@ -204,7 +204,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    *
    * @return array
    * @throws \CRM_Donutapp_Processor_Exception
-   * @throws \CiviCRM_API3_Exception|\DateInvalidTimeZoneException
+   * @throws \CRM_Core_Exception|\DateInvalidTimeZoneException
    */
   protected function createContract(CRM_Donutapp_API_Donation $donation, $contactId) {
     // Payment frequency & amount
@@ -387,7 +387,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    * @param array $contractResult
    *
    * @return array|bool new webshop order activity
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function createWebshopOrder(CRM_Donutapp_API_Donation $donation, $contactId, array $contractResult) {
     $order_type = $donation->order_type;
@@ -434,7 +434,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    * @param $contactId
    *
    * @return array|bool
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function addToNewsletterGroup(CRM_Donutapp_API_Donation $donation, $contactId) {
     $email = $donation->donor_email;
@@ -482,7 +482,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
   /**
    * Preload all membership types in $this->membershipTypes
    *
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function loadMembershipTypes() {
     if ($this->membershipTypes === NULL) {

@@ -53,7 +53,7 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
    * @param $entity
    *
    * @return |null
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function findOrCreateDialoger($entity) {
     // accept something like gpat-1234 or gpat-sf1234 or dda-1234

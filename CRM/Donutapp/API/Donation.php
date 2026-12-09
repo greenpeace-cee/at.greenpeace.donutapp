@@ -10,7 +10,7 @@ class CRM_Donutapp_API_Donation extends CRM_Donutapp_API_Entity {
    * @return CRM_Donutapp_API_Donation[]
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function all(array $options = []) {
@@ -60,7 +60,7 @@ class CRM_Donutapp_API_Donation extends CRM_Donutapp_API_Entity {
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public function confirm() {

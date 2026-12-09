@@ -23,6 +23,8 @@ class CRM_Donutapp_API_WorkshiftSyncTest extends CRM_Donutapp_Test_DonutappTestC
     $this->api->records['workshifts'] = [
       ['id' => 5, 'name' => 'Full day', 'weight' => 8.5],
       ['id' => 6, 'name' => 'Half day', 'weight' => 4.25],
+      ['id' => 7, 'name' => 'Full day (weekend)', 'weight' => 8.5],
+      ['id' => 8, 'name' => 'Long day', 'weight' => 10],
     ];
   }
 
@@ -75,6 +77,8 @@ class CRM_Donutapp_API_WorkshiftSyncTest extends CRM_Donutapp_Test_DonutappTestC
     $this->createWorkshift($this->dialogerId, 102, 5, '2026-01-16', 8.5);
     $this->createWorkshift($this->dialogerId, 103, 5, '2026-01-17', 8.5);
     $this->createWorkshift($otherDialoger, 104, 5, '2026-01-18', 8.5);
+    $this->createWorkshift($this->dialogerId, 105, 5, '2026-01-19', 8.5);
+    $this->createWorkshift($this->dialogerId, 106, 8, '2026-01-21', 10.0);
     $this->api->records['teams'] = [
       $this->team(158, [
         // unchanged
@@ -83,17 +87,22 @@ class CRM_Donutapp_API_WorkshiftSyncTest extends CRM_Donutapp_Test_DonutappTestC
         $this->shift(102, 11, 6, '2026-01-20'),
         // other fundraiser
         $this->shift(104, 11, 5, '2026-01-18'),
+        // other work shift with the same hours
+        $this->shift(105, 11, 7, '2026-01-19'),
+        // unchanged, whole hours
+        $this->shift(106, 11, 8, '2026-01-21'),
       ]),
     ];
 
     $result = $this->sync();
 
-    $this->assertSame(['total' => 3, 'created' => 0, 'updated' => 2, 'deleted' => 1], $result['values']);
+    $this->assertSame(['total' => 5, 'created' => 0, 'updated' => 3, 'deleted' => 1], $result['values']);
     $this->assertSame([
       ['entity_id' => $this->dialogerId, 'external_id' => 101, 'workshift_id' => 5, 'date' => '2026-01-15 00:00:00', 'hours' => 8.5],
-      // the work shift ID isn't updated
-      ['entity_id' => $this->dialogerId, 'external_id' => 102, 'workshift_id' => 5, 'date' => '2026-01-20 00:00:00', 'hours' => 4.25],
+      ['entity_id' => $this->dialogerId, 'external_id' => 102, 'workshift_id' => 6, 'date' => '2026-01-20 00:00:00', 'hours' => 4.25],
       ['entity_id' => $this->dialogerId, 'external_id' => 104, 'workshift_id' => 5, 'date' => '2026-01-18 00:00:00', 'hours' => 8.5],
+      ['entity_id' => $this->dialogerId, 'external_id' => 105, 'workshift_id' => 7, 'date' => '2026-01-19 00:00:00', 'hours' => 8.5],
+      ['entity_id' => $this->dialogerId, 'external_id' => 106, 'workshift_id' => 8, 'date' => '2026-01-21 00:00:00', 'hours' => 10],
     ], $this->getWorkshiftRows());
   }
 

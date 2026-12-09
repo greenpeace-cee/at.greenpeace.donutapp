@@ -200,13 +200,15 @@ class CRM_Donutapp_API_Workshift {
 
     if (
       $fr_shift['date'] !== $params['date']
-      || $fr_shift['hours'] !== $params['hours']
+      || (float) $fr_shift['hours'] !== (float) $params['hours']
+      || $fr_shift['workshift_id'] != $params['workshift_id']
       || $fr_shift['entity_id'] != $params['entity_id']
     ) {
       CustomValue::update('fundraiser_workshift')
         ->addWhere('external_id', '=', $fr_shift['external_id'])
         ->addValue('date', $params['date'])
         ->addValue('hours', $params['hours'])
+        ->addValue('workshift_id', $params['workshift_id'])
         ->execute();
 
       // CustomValue API4 does not support updates to entity_id; fall back to SQL

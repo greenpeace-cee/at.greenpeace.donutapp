@@ -53,7 +53,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
     CRM_Donutapp_API_Client::setClientId($this->params['client_id']);
     CRM_Donutapp_API_Client::setClientSecret($this->params['client_secret']);
     $importedDonations = CRM_Donutapp_API_Donation::all([
-      'limit' => $this->params['limit']
+      'limit' => $this->params['limit'],
     ]);
     foreach ($importedDonations as $donation) {
       try {
@@ -106,9 +106,11 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
       $contract_result = $this->createContract($donation, $contact_id);
       if (!empty($contract_result['contribution_id'])) {
         $activityType = 'Contribution';
-      } else if (!empty($contract_result['membership_id'])) {
+      }
+      elseif (!empty($contract_result['membership_id'])) {
         $activityType = 'Contract_Signed';
-      } else {
+      }
+      else {
         throw new CRM_Donutapp_Processor_Exception("Donation did not result in creation of contribution or membership.");
       }
 
@@ -275,7 +277,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
         'iban'              => $iban,
         'receive_date'      => $contract_start_date->format('Y-m-d'),
         'type'              => 'OOFF',
-        'date'              => $signature_date->format('YmdHis')
+        'date'              => $signature_date->format('YmdHis'),
       ]);
 
       $contribution_id = reset($sepa_mandate_result['values'])['entity_id'];

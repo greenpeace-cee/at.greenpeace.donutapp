@@ -7,7 +7,6 @@ if (file_exists($autoload)) {
   require_once $autoload;
 }
 
-
 /**
  * Implements hook_civicrm_config().
  *

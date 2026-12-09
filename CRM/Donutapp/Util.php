@@ -108,7 +108,8 @@ class CRM_Donutapp_Util {
       if (!empty($result['id'])) {
         return $result['id'];
       }
-    } catch (Exception $e) {
+    }
+    catch (Exception $e) {
       Civi::log()->warning('Unable to identify dialoger using identitytracker: ' . $e->getMessage());
     }
     // couldn't find via identitytracker, possibly because of dupe ID

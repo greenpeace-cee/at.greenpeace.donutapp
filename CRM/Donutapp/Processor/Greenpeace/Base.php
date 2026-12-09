@@ -8,8 +8,7 @@ use Civi\Api4\GroupContact;
 
 abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Processor_Base {
 
-  public function verifySetup()
-  {
+  public function verifySetup() {
     // make sure we have all the extensions
     $this->assertExtensionInstalled('de.systopia.xcm');
     $this->assertExtensionInstalled('de.systopia.identitytracker');

@@ -48,11 +48,11 @@ function _civicrm_api3_donut_petition_import_spec(&$spec) {
   ];
 
   $spec['processor'] = [
-      'name'         => 'processor',
-      'title'        => 'Processor Implementation',
-      'type'         => CRM_Utils_TYPE::T_STRING,
-      'api.required' => 0,
-      'api.default'  => 'Greenpeace',
+    'name'         => 'processor',
+    'title'        => 'Processor Implementation',
+    'type'         => CRM_Utils_TYPE::T_STRING,
+    'api.required' => 0,
+    'api.default'  => 'Greenpeace',
   ];
 }
 

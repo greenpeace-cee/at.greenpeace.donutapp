@@ -44,7 +44,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
     CRM_Donutapp_API_Client::setClientId($this->params['client_id']);
     CRM_Donutapp_API_Client::setClientSecret($this->params['client_secret']);
     $importedPetitions = CRM_Donutapp_API_Petition::all([
-      'limit' => $this->params['limit']
+      'limit' => $this->params['limit'],
     ]);
     foreach ($importedPetitions as $petition) {
       try {
@@ -172,6 +172,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
       }
     }
   }
+
   /**
    * Get subject of thank you email
    *

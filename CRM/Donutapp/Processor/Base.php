@@ -57,8 +57,8 @@ abstract class CRM_Donutapp_Processor_Base {
    *   field from which to take the ID
    */
   public function logEntity($entity, $id_field = 'uid') {
-    static $log_folder = null;
-    if ($log_folder === null) {
+    static $log_folder = NULL;
+    if ($log_folder === NULL) {
       $config = CRM_Core_Config::singleton();
       $log_folder = $config->configAndLogDir . DIRECTORY_SEPARATOR . 'DonutAppLogs';
       if (!file_exists($log_folder)) {
@@ -71,4 +71,5 @@ abstract class CRM_Donutapp_Processor_Base {
     $file_path = $log_folder . DIRECTORY_SEPARATOR . $file_name;
     file_put_contents($file_path, json_encode($entity->getData(), JSON_PRETTY_PRINT));
   }
+
 }

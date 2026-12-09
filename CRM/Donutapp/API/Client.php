@@ -102,7 +102,7 @@ class CRM_Donutapp_API_Client {
             'Content-Type'  => 'application/json',
             'User-Agent'    => self::getUserAgent(),
           ],
-        ]
+        ],
       ]
     );
     self::$oauth2Client = new Client($clientOptions);

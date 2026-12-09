@@ -31,7 +31,7 @@ class CRM_Donutapp_API_Petition extends CRM_Donutapp_API_Entity {
       if (is_null($nextUri)) {
         $result = CRM_Donutapp_API_Client::get(
           CRM_Donutapp_API_Client::buildUri('petitions', [
-            'page_size' => $page_size
+            'page_size' => $page_size,
           ])
         );
       }

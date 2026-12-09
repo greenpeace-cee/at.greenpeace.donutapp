@@ -120,11 +120,12 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
 
       $this->createWebshopOrder($donation, $contact_id, $contract_result);
       // get corresponding contribution or contract signed activity
-      $parent_activity_id = civicrm_api3('Activity', 'getvalue', [
-        'return'           => 'id',
-        'activity_type_id' => $activityType,
-        'source_record_id' => $contract_result['membership_id'] ?? $contract_result['contribution_id'],
-      ]);
+      $parent_activity_id = Api4\Activity::get(FALSE)
+        ->addSelect('id')
+        ->addWhere('activity_type_id:name', '=', $activityType)
+        ->addWhere('source_record_id', '=', $contract_result['membership_id'] ?? $contract_result['contribution_id'])
+        ->execute()
+        ->single()['id'];
       $this->processWelcomeEmail($donation, $contact_id, $parent_activity_id);
 
       $topic_group = $donation->topic_group;
@@ -480,14 +481,10 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    */
   protected function loadMembershipTypes() {
     if ($this->membershipTypes === NULL) {
-      $membership_types = civicrm_api3('MembershipType', 'get', [
-        'sequential' => 1,
-        'return' => ['id', 'name'],
-        'options' => ['limit' => 0],
-      ])['values'];
-      foreach ($membership_types as $membership_type) {
-        $this->membershipTypes[$membership_type['name']] = $membership_type['id'];
-      }
+      $this->membershipTypes = Api4\MembershipType::get(FALSE)
+        ->addSelect('id', 'name')
+        ->execute()
+        ->column('id', 'name');
     }
   }
 

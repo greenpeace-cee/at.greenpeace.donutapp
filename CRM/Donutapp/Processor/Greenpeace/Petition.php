@@ -1,5 +1,7 @@
 <?php
 
+use Civi\Api4\Activity;
+
 class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_Greenpeace_Base {
 
   public function verifySetup() {
@@ -151,18 +153,17 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
         )['values']
       );
 
-      $parent_activity_id = reset(civicrm_api3('Activity', 'get', [
-        'return'             => 'id',
-        'activity_type_id'   => 'Petition',
-        'target_contact_id'  => $signature_response['id'],
-        'activity_date_time' => $signature_date->format('YmdHis'),
-        'campaign_id'        => $this->getCampaign($petition),
-        'source_record_id'   => $petition->petition_id,
-        'options'            => [
-          'limit' => 1,
-          'sort'  => 'id DESC'
-        ],
-      ])['values'])['id'];
+      $parent_activity_id = Activity::get(FALSE)
+        ->addSelect('id')
+        ->addWhere('activity_type_id:name', '=', 'Petition')
+        ->addWhere('target_contact_id', 'CONTAINS', $signature_response['id'])
+        ->addWhere('activity_date_time', '=', $signature_date->format('Y-m-d H:i:s'))
+        ->addWhere('campaign_id', '=', $this->getCampaign($petition))
+        ->addWhere('source_record_id', '=', $petition->petition_id)
+        ->addOrderBy('id', 'DESC')
+        ->setLimit(1)
+        ->execute()
+        ->first()['id'] ?? NULL;
       $this->processWelcomeEmail($petition, $signature_response['id'], $parent_activity_id);
 
       // Should we confirm retrieval?

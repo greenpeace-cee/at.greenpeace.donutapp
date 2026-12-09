@@ -68,10 +68,9 @@ class CRM_Donutapp_API_Client {
    */
   public static function getUserAgent() {
     if (is_null(self::$userAgent)) {
-      $version = civicrm_api3('Extension', 'getvalue', [
-        'return' => 'version',
-        'key' => CRM_Donutapp_ExtensionUtil::LONG_NAME,
-      ]);
+      $version = CRM_Extension_System::singleton()->getMapper()
+        ->keyToInfo(CRM_Donutapp_ExtensionUtil::LONG_NAME)
+        ->version;
       self::$userAgent = CRM_Donutapp_ExtensionUtil::LONG_NAME . '/' . $version;
     }
     return self::$userAgent;

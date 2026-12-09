@@ -13,12 +13,12 @@ class CRM_Donutapp_Processor_Greenpeace_SetupTest extends CRM_Donutapp_Test_Donu
   public function testMissingExtension(string $apiEntity, string $extension, bool $required): void {
     $hideExtension = function ($event) use ($extension) {
       $request = $event->getApiRequest();
-      if (is_array($request) && $request['entity'] === 'Extension' && $request['action'] === 'get') {
-        $response = $event->getResponse();
-        $response['values'] = array_filter($response['values'], function ($value) use ($extension) {
-          return $value['key'] !== $extension;
-        });
-        $event->setResponse($response);
+      if ($request instanceof \Civi\Api4\Generic\AbstractAction
+        && $request->getEntityName() === 'Extension' && $request->getActionName() === 'get') {
+        $result = $event->getResponse();
+        $result->exchangeArray(array_values(array_filter((array) $result, function ($record) use ($extension) {
+          return $record['key'] !== $extension;
+        })));
       }
     };
     \Civi::dispatcher()->addListener('civi.api.respond', $hideExtension);

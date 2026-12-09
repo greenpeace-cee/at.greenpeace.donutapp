@@ -5,7 +5,10 @@ use Civi\Api4\Contact;
 use Civi\Api4\Contribution;
 use Civi\Api4\ContributionRecur;
 use Civi\Api4\File;
+use Civi\Api4\Group;
+use Civi\Api4\GroupContact;
 use Civi\Api4\Membership;
+use Civi\Api4\SubscriptionHistory;
 
 /**
  * DonutDonation.import: contracts, one-off donations and their side effects.
@@ -397,6 +400,57 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
       ->execute()
       ->single()['id'];
     $this->assertSame([], $this->getGroupTitles($noEmailId));
+  }
+
+  /**
+   * Existing memberships stay as they are, removed and pending ones are
+   * added.
+   */
+  public function testExistingGroupMemberships(): void {
+    $contactId = $this->createContact('Snow', [
+      'first_name' => 'Jon',
+      'email_primary.email' => 'snow@thewatch.example.org',
+    ]);
+    $newsletterId = Group::get(FALSE)->addWhere('title', '=', 'Community NL')->execute()->single()['id'];
+    $interestId = $this->createGroup('Tierfreunde');
+    $topicId = $this->createGroup('Wald');
+    $this->createCampaign('Wald', 'Wälder');
+    foreach ([$newsletterId, $interestId] as $groupId) {
+      GroupContact::create(FALSE)
+        ->addValue('group_id', $groupId)
+        ->addValue('contact_id', $contactId)
+        ->addValue('status', 'Added')
+        ->execute();
+    }
+    GroupContact::update(FALSE)
+      ->addValue('status', 'Removed')
+      ->addWhere('group_id', '=', $interestId)
+      ->addWhere('contact_id', '=', $contactId)
+      ->execute();
+    GroupContact::create(FALSE)
+      ->addValue('group_id', $topicId)
+      ->addValue('contact_id', $contactId)
+      ->addValue('status', 'Pending')
+      ->execute();
+    $this->api->records['donations'] = [
+      $this->donation(['newsletter_optin' => '1', 'interest_group' => 'Tierfreunde', 'topic_group' => 'Wald']),
+    ];
+
+    $this->runImport('DonutDonation');
+
+    $this->assertNoImportErrors();
+    $this->assertSame(['Community NL', 'Tierfreunde', 'Wald'], $this->getGroupTitles($contactId));
+    $history = function (int $groupId) use ($contactId) {
+      return SubscriptionHistory::get(FALSE)
+        ->addWhere('group_id', '=', $groupId)
+        ->addWhere('contact_id', '=', $contactId)
+        ->addOrderBy('id')
+        ->execute()
+        ->column('status');
+    };
+    $this->assertSame(['Added'], $history($newsletterId));
+    $this->assertSame(['Added', 'Removed', 'Added'], $history($interestId));
+    $this->assertSame(['Pending', 'Added'], $history($topicId));
   }
 
   public function testInterestAndTopicGroups(): void {

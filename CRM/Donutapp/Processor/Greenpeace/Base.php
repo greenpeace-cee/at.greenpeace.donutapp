@@ -2,6 +2,8 @@
 
 use Civi\Api4\Activity;
 use Civi\Api4\Campaign;
+use Civi\Api4\Group;
+use Civi\Api4\GroupContact;
 
 abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Processor_Base {
 
@@ -82,10 +84,11 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
       $last_name = $entity->fundraiser_name;
     }
     // fetch campaign title for contact source
-    $source = civicrm_api3('Campaign', 'getvalue', [
-      'external_identifier' => 'DD',
-      'return'              => 'title',
-    ]);
+    $source = Campaign::get(FALSE)
+      ->addSelect('title')
+      ->addWhere('external_identifier', '=', 'DD')
+      ->execute()
+      ->single()['title'];
 
     // create dialoger. We assume they started on the first of this month
     $dialoger = civicrm_api3('Contact', 'create', [
@@ -252,17 +255,32 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
   }
 
   protected function getGroupId($groupName) {
-    return civicrm_api3('Group', 'getvalue', [
-      'title'  => $groupName,
-      'return' => 'id',
-    ]);
+    return Group::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('title', '=', $groupName)
+      ->execute()
+      ->single()['id'];
   }
 
   protected function addGroup($contactId, $groupName) {
-    return civicrm_api3('GroupContact', 'create', [
-      'group_id' => $this->getGroupId($groupName),
-      'contact_id' => $contactId,
-    ]);
+    $groupId = $this->getGroupId($groupName);
+    $status = GroupContact::get(FALSE)
+      ->addSelect('status')
+      ->addWhere('group_id', '=', $groupId)
+      ->addWhere('contact_id', '=', $contactId)
+      ->execute()
+      ->first()['status'] ?? NULL;
+    if ($status === 'Added') {
+      return;
+    }
+    GroupContact::save(FALSE)
+      ->setMatch(['group_id', 'contact_id'])
+      ->addRecord([
+        'group_id' => $groupId,
+        'contact_id' => $contactId,
+        'status' => 'Added',
+      ])
+      ->execute();
   }
 
   protected function addEngagementCampaign($parent_activity_id, $topic_group) {

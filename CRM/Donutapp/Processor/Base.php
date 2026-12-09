@@ -35,12 +35,11 @@ abstract class CRM_Donutapp_Processor_Base {
    */
   public function assertExtensionInstalled($extension_key) {
     if (!isset(\Civi::$statics[__CLASS__]['activeExtensions'])) {
-      $query = civicrm_api3('Extension', 'get', [
-        'is_active'    => 1,
-        'option.limit' => 0,
-        'return'       => 'key',
-      ]);
-      \Civi::$statics[__CLASS__]['activeExtensions'] = array_column($query['values'], 'key');
+      \Civi::$statics[__CLASS__]['activeExtensions'] = \Civi\Api4\Extension::get(FALSE)
+        ->addSelect('key')
+        ->addWhere('status', '=', 'installed')
+        ->execute()
+        ->column('key');
     }
 
     if (!in_array($extension_key, \Civi::$statics[__CLASS__]['activeExtensions'])) {

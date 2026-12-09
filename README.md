@@ -8,43 +8,57 @@ The extension is licensed under [AGPL-3.0](LICENSE.txt).
 
 ## Requirements
 
-* PHP v7.2+
-* CiviCRM (5.24+)
+* PHP 8.5+
+* CiviCRM 6.21+ with CiviCampaign
+* Extensions:
+  * both imports: Extended Contact Matcher (`de.systopia.xcm`), Contact Identity
+    Tracker (`de.systopia.identitytracker`), Bulk Importer
+    (`be.aivl.streetimport`), Cividesk Normalize (`com.cividesk.normalize`)
+  * petitions: GP API (`at.greenpeace.gpapi`)
+  * donations: Contracts (`de.systopia.contract`), CiviSEPA
+    (`org.project60.sepa`), Greenpeace Contribute (`greenpeace_contribute`),
+    Webshop Tools (`webshoptools`) for webshop orders
+* Site configuration the imports write to:
+  * contact subtype `Dialoger` with the custom group `dialoger_data`
+  * activity types `Online_Mailing`, `Bounce` and `Webshop Order`, with the
+    custom groups `email_information`, `bounce_information`,
+    `activity_hierarchy` and `webshop_information`
+  * options by name: `Formunauts` (`email_provider`), `Transactional`
+    (`mailing_type`), `Hardbounce` and `Softbounce` (`bounce_type`)
+  * the XCM profile `DD`, a campaign with the external identifier `DD`, the
+    group titled `Community NL` and the groups titled like DonutApp's interest
+    and topic groups
 
-## Installation (Web UI)
+## Installation
 
-This extension has not yet been published for installation via the web UI.
-
-## Installation (CLI, Zip)
-
-Sysadmins and developers may download the `.zip` file for this extension and
-install it with the command-line tool [cv](https://github.com/civicrm/cv).
-
-```bash
-cd <extension-dir>
-cv dl at.greenpeace.donutapp@https://github.com/greenpeace-cee/at.greenpeace.donutapp/archive/master.zip
-```
-
-## Installation (CLI, Git)
-
-Sysadmins and developers may clone the [Git](https://en.wikipedia.org/wiki/Git) repo for this extension and
-install it with the command-line tool [cv](https://github.com/civicrm/cv).
+The extension brings its own copy of Guzzle. After cloning or downloading it,
+install it with [Composer](https://getcomposer.org/):
 
 ```bash
 git clone https://github.com/greenpeace-cee/at.greenpeace.donutapp.git
+composer install --working-dir=at.greenpeace.donutapp --no-dev
 cv en donutapp
 ```
 
 ## Usage
 
 To use the DonutApp API, you need `client_id` and `client_secret`, which will
-be provided by Formunauts.
+be provided by Formunauts. The API calls run as a CiviCRM user, e.g.
+`cv api --user=<name>`, because the activities they create need a source
+contact.
 
-To import petitions, use the `DonutPetition.import` API call.
+* `DonutPetition.import` imports petitions.
+* `DonutDonation.import` imports donations: contracts with a recurring SEPA
+  mandate, or one-off SEPA donations.
+* `FormunautsWorkshift.sync` imports the work shifts of fundraisers and deletes
+  the ones Formunauts no longer lists. Use `offset_date` to skip shifts before
+  a date.
+* `DonutPetition.confirm` and `DonutDonation.confirm` confirm the retrieval of
+  a single record.
 
-To import donations, use the `DonutDonation.import` API call.
-
-To import work shifts of fundraisers, use the `FormunautsWorkshift.sync` API call.
+Imports skip records that are on hold, and wait up to an hour for the status of
+a welcome email that is still being sent. A record that fails is recorded as an
+import error activity and is not confirmed.
 
 Campaigns used when creating entities can be specified through various means
 and are used in this precedence:
@@ -58,11 +72,30 @@ and are used in this precedence:
 
 Webshop Order Types used when processing donations can be specified either by:
 
-* Using the `donutapp_order_type_map` setting, which maps membership type names
-  to order type names. Example: `{"Special_Membership_Type":"Special_Order_Type","default":"Fallback Order Type"}`
+* Using the `donutapp_order_type_map` setting, which maps DonutApp membership
+  types to order types (value, name or label of the option). Example:
+  `{"Special_Membership_Type":"Special_Order_Type","default":"Fallback Order Type"}`
 * Using a `order_type` field in the Donation payload, e.g. if the order type
   selection should be part of the donation form
 
-## Known Issues
+Other settings:
 
-* Only recurring donations are supported
+* `donutapp_membership_type_map`: maps DonutApp membership types to the names
+  of CiviCRM membership types
+* `donutapp_topic_campaign_map`: maps topic groups to the names of engagement
+  campaigns
+* `donutapp_workshift_customer_filter`: only import work shifts of these
+  Formunauts customer IDs (the sync deletes stored shifts of other customers)
+* `donutapp_sync_fundraiser_contact_details`: add address, email and phone to
+  fundraisers created by the work shift sync
+
+The work shifts are stored in the custom group `fundraiser_workshift` (table
+`civicrm_value_fundraiser_workshift`), which extends dialogers.
+
+## Development
+
+Run the tests in a buildkit environment:
+
+```bash
+CIVICRM_UF=UnitTests phpunit9
+```

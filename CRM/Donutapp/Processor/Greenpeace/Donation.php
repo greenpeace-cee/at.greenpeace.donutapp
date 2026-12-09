@@ -62,13 +62,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
         $this->processWithTransaction($donation);
       }
       catch (Throwable $e) {
-        CRM_Core_Error::debug_log_message(
-          'Uncaught Exception in CRM_Donutapp_Processor_Donation::process'
-        );
-        CRM_Core_Error::debug_var('Exception Details', [
-          'message'   => $e->getMessage(),
-          'exception' => $e
-        ]);
+        Civi::log()->error('Uncaught Exception in CRM_Donutapp_Processor_Donation::process', ['exception' => $e]);
         // Create Import Error Activity
         CRM_Donutapp_Util::createImportError('Donation', $e, $donation);
       }

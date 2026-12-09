@@ -217,9 +217,7 @@ class CRM_Donutapp_API_Client {
     $response = self::sendRawRequest($request);
     $body = (string) $response->getBody();
     if (defined('CIVICRM_DONUTAPP_LOGGING') && CIVICRM_DONUTAPP_LOGGING) {
-      CRM_Core_Error::debug_log_message(
-        'Donutapp API Response: ' . $body
-      );
+      Civi::log()->info('Donutapp API Response: ' . $body);
     }
     return json_decode($body);
   }
@@ -229,9 +227,7 @@ class CRM_Donutapp_API_Client {
     $request = $request->withHeader('Authorization', 'Bearer ' . self::$accessToken);
     $request = $request->withHeader('User-Agent', self::getUserAgent());
     if (defined('CIVICRM_DONUTAPP_LOGGING') && CIVICRM_DONUTAPP_LOGGING) {
-      CRM_Core_Error::debug_log_message(
-        'Donutapp API Request: ' . $request->getMethod() . ' ' . $request->getUri()
-      );
+      Civi::log()->info('Donutapp API Request: ' . $request->getMethod() . ' ' . $request->getUri());
     }
     try {
       return self::$client->send($request);

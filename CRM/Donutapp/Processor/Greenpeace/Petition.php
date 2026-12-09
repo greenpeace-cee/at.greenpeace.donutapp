@@ -137,7 +137,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
 
       $dialoger = $this->findOrCreateDialoger($petition);
       if (is_null($dialoger)) {
-        CRM_Core_Error::debug_log_message('Unable to create dialoger "' . $petition->fundraiser_code . '"');
+        Civi::log()->info('Unable to create dialoger "' . $petition->fundraiser_code . '"');
       }
       else {
         $params['petition_dialoger'] = $dialoger;

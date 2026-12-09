@@ -249,13 +249,16 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
   }
 
   /**
-   * A PHP error is an import error of that donation only.
+   * A PHP error is an import error of that donation only, also inside an
+   * API3 call that opens a transaction.
+   *
+   * @dataProvider phpErrorProvider
    */
-  public function testPhpErrorCreatesImportError(): void {
+  public function testPhpErrorCreatesImportError(string $entity, string $action): void {
     $failing = $this->donation();
     $valid = $this->donation(['donor_email' => 'next@example.org']);
     $this->api->records['donations'] = [$failing, $valid];
-    $this->failNextApiCall('Contact', 'getorcreate', new \TypeError('Something went wrong'));
+    $this->failNextApiCall($entity, $action, new \TypeError('Something went wrong'));
 
     $this->assertTransactionUnchanged(function () {
       $this->runImport('DonutDonation');
@@ -267,6 +270,13 @@ class CRM_Donutapp_Processor_Greenpeace_DonationImportTest extends CRM_Donutapp_
     $this->assertStringContainsString('<h3>Backtrace:</h3>', $this->getImportErrors()[0]['details']);
     $this->assertSame([$valid['uid']], $this->api->confirmedUids('donations'));
     $this->assertCount(1, $this->getMemberships($this->findContactByEmail('next@example.org')['id']));
+  }
+
+  public static function phpErrorProvider(): array {
+    return [
+      'XCM' => ['Contact', 'getorcreate'],
+      'contract (transactional)' => ['Contract', 'create'],
+    ];
   }
 
   public function testMembershipTypeWithoutMapping(): void {

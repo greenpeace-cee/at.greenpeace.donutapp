@@ -2,53 +2,6 @@
 
 class CRM_Donutapp_API_Donation extends CRM_Donutapp_API_Entity {
 
-  private $special;
-
-  public function __construct($data) {
-    parent::__construct($data);
-
-    if (!empty($this->special1)) {
-      $this->parseSpecial($this->special1);
-    }
-    if (!empty($this->special2)) {
-      $this->parseSpecial($this->special2);
-    }
-  }
-
-  /**
-   * Return the requested property from one of the special<N> fields
-   *
-   * @param $property
-   *
-   * @return mixed
-   */
-  public function getSpecial($property) {
-    if (array_key_exists($property, $this->special)) {
-      return $this->data[$property];
-    }
-    return NULL;
-  }
-
-  /**
-   * Parses data in the CSV-style key/value format present in special1/special2
-   *
-   * @param $value CSV-style key/value string in the following format:
-   *               key1;key2:value3;key3;key4:value4
-   *               valueless keys are interpreted as booleans (i.e. set to TRUE)
-   *
-   * @todo are we sure about the format? in my instance it was simply 'value1;value2'
-   */
-  private function parseSpecial($value) {
-    foreach (explode(';', $value) as $field) {
-      if (strpos($field, ':') === FALSE) {
-        $this->special[$field] = TRUE;
-      }
-      else {
-        $this->special[$field] = explode(':', $field)[1];
-      }
-    }
-  }
-
   /**
    * Fetch all donations ready for retrieval
    *

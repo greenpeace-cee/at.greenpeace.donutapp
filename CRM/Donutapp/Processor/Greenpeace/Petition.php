@@ -1,7 +1,13 @@
 <?php
 
+use Civi\Api4\Activity;
+
 class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_Greenpeace_Base {
 
+  public function verifySetup() {
+    parent::verifySetup();
+    $this->assertExtensionInstalled('at.greenpeace.gpapi');
+  }
 
   /**
    * Should we defer importing this petititon?
@@ -22,7 +28,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
     $pending = in_array($petition->welcome_email_status, ['queued', 'retrying']);
     $created = new DateTime($petition->createtime);
     // Welcome email was created in the last hour
-    $recent = new DateTime() < $created->modify('-1 hour');
+    $recent = new DateTime() < $created->modify('+1 hour');
     return $this->isOnHold($petition) || ($pending && $recent);
   }
 
@@ -31,20 +37,20 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public function process() {
     CRM_Donutapp_API_Client::setClientId($this->params['client_id']);
     CRM_Donutapp_API_Client::setClientSecret($this->params['client_secret']);
     $importedPetitions = CRM_Donutapp_API_Petition::all([
-      'limit' => $this->params['limit']
+      'limit' => $this->params['limit'],
     ]);
     foreach ($importedPetitions as $petition) {
       try {
         $this->processWithTransaction($petition);
       }
-      catch (Exception $e) {
+      catch (Throwable $e) {
         // Create Import Error Activity
         CRM_Donutapp_Util::createImportError('Petition', $e, $petition);
       }
@@ -63,7 +69,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
     try {
       $this->processPetition($petition);
     }
-    catch (Exception $e) {
+    catch (Throwable $e) {
       $tx->rollback();
       throw $e;
     }
@@ -76,7 +82,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   protected function processPetition(CRM_Donutapp_API_Petition $petition) {
@@ -114,7 +120,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
         'campaign_id'         => $this->getCampaign($petition),
         'medium_id'           => CRM_Core_PseudoConstant::getKey('CRM_Activity_BAO_Activity', 'medium_id', 'in_person'),
         'petition_id'         => $petition->petition_id,
-        'street_address'      => trim(trim($petition->donor_street . ' ' . $petition->donor_house_number)),
+        'street_address'      => trim(trim($petition->donor_street ?? '') . ' ' . trim($petition->donor_house_number ?? '')),
         'postal_code'         => $petition->donor_zip_code,
         'city'                => $petition->donor_city,
         'country'             => $petition->donor_country,
@@ -133,7 +139,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
 
       $dialoger = $this->findOrCreateDialoger($petition);
       if (is_null($dialoger)) {
-        CRM_Core_Error::debug_log_message('Unable to create dialoger "' . $petition->fundraiser_code . '"');
+        Civi::log()->info('Unable to create dialoger "' . $petition->fundraiser_code . '"');
       }
       else {
         $params['petition_dialoger'] = $dialoger;
@@ -147,18 +153,17 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
         )['values']
       );
 
-      $parent_activity_id = reset(civicrm_api3('Activity', 'get', [
-        'return'             => 'id',
-        'activity_type_id'   => 'Petition',
-        'target_contact_id'  => $signature_response['id'],
-        'activity_date_time' => $signature_date->format('YmdHis'),
-        'campaign_id'        => $this->getCampaign($petition),
-        'source_record_id'   => $petition->petition_id,
-        'options'            => [
-          'limit' => 1,
-          'sort'  => 'id DESC'
-        ],
-      ])['values'])['id'];
+      $parent_activity_id = Activity::get(FALSE)
+        ->addSelect('id')
+        ->addWhere('activity_type_id:name', '=', 'Petition')
+        ->addWhere('target_contact_id', 'CONTAINS', $signature_response['id'])
+        ->addWhere('activity_date_time', '=', $signature_date->format('Y-m-d H:i:s'))
+        ->addWhere('campaign_id', '=', $this->getCampaign($petition))
+        ->addWhere('source_record_id', '=', $petition->petition_id)
+        ->addOrderBy('id', 'DESC')
+        ->setLimit(1)
+        ->execute()
+        ->first()['id'] ?? NULL;
       $this->processWelcomeEmail($petition, $signature_response['id'], $parent_activity_id);
 
       // Should we confirm retrieval?
@@ -167,6 +172,7 @@ class CRM_Donutapp_Processor_Greenpeace_Petition extends CRM_Donutapp_Processor_
       }
     }
   }
+
   /**
    * Get subject of thank you email
    *

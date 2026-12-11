@@ -32,4 +32,3 @@ function civicrm_api3_formunauts_workshift_sync($params) {
 
   return civicrm_api3_create_success($result);
 }
-

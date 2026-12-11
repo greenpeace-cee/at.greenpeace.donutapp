@@ -26,17 +26,23 @@ class CRM_Donutapp_API_Workshift {
 
     $not_found = self::getAllWorkshiftsByExternalIds();
 
-
     foreach (self::getFundraiserShifts() as $fr_shift) {
       unset($not_found[$fr_shift['id']]);
 
-      if (strtotime($fr_shift['date']) < $min_timestamp) continue;
+      if (strtotime($fr_shift['date']) < $min_timestamp) {
+        continue;
+      }
 
       $fundraiser = self::getFundraiser($fr_shift['fundraiser']);
       $dialoger = self::getOrCreateDialoger($fundraiser);
       // only import if this is a non-ignored dialoger
-      if (is_null($dialoger)) continue;
+      if (is_null($dialoger)) {
+        continue;
+      }
       $workshift = self::getWorkshift($fr_shift['work_shift']);
+      if (is_null($workshift)) {
+        throw new CRM_Core_Exception("Unknown work shift {$fr_shift['work_shift']} in fundraiser work shift {$fr_shift['id']}");
+      }
 
       self::importFundraiserWorkshift([
         'date'         => $fr_shift['date'],
@@ -48,7 +54,7 @@ class CRM_Donutapp_API_Workshift {
     }
 
     foreach (array_keys($not_found) as $ext_id) {
-      CustomValue::delete('fundraiser_workshift')
+      CustomValue::delete('fundraiser_workshift', FALSE)
         ->addWhere('external_id', '=', $ext_id)
         ->execute();
 
@@ -64,13 +70,15 @@ class CRM_Donutapp_API_Workshift {
     $page_size = 50;
 
     while (TRUE) {
-      $workshifts = CustomValue::get('fundraiser_workshift')
+      $workshifts = CustomValue::get('fundraiser_workshift', FALSE)
         ->addSelect('external_id')
         ->setLimit($page_size)
         ->setOffset($page++ * $page_size)
         ->execute();
 
-      if (is_null($workshifts->first())) break;
+      if (is_null($workshifts->first())) {
+        break;
+      }
 
       foreach ($workshifts as $ws) {
         $result[$ws['external_id']] = NULL;
@@ -114,7 +122,9 @@ class CRM_Donutapp_API_Workshift {
         }
       }
 
-      if (is_null($response->next)) break;
+      if (is_null($response->next)) {
+        break;
+      }
     }
   }
 
@@ -130,16 +140,18 @@ class CRM_Donutapp_API_Workshift {
         ->execute()
         ->first();
 
-      if (!is_null($contact)) return $contact;
+      if (!is_null($contact)) {
+        return $contact;
+      }
     }
 
     // dialoger doesn't exist, create
     $contact = Contact::create(FALSE)
-      ->addValue('contact_sub_type'         , ['Dialoger'])
-      ->addValue('contact_type'             , 'Individual')
+      ->addValue('contact_sub_type', ['Dialoger'])
+      ->addValue('contact_type', 'Individual')
       ->addValue('dialoger_data.dialoger_id', $fundraiser['fundraiser_code'])
-      ->addValue('first_name'               , $fundraiser['first_name'])
-      ->addValue('last_name'                , $fundraiser['last_name'])
+      ->addValue('first_name', $fundraiser['first_name'])
+      ->addValue('last_name', $fundraiser['last_name'])
       ->execute()
       ->first();
 
@@ -166,11 +178,15 @@ class CRM_Donutapp_API_Workshift {
           self::$_workshifts[$workshift->id] = (array) $workshift;
         }
 
-        if (is_null($response->next)) break;
+        if (is_null($response->next)) {
+          break;
+        }
       }
     }
 
-    if (!array_key_exists($id, self::$_workshifts)) return NULL;
+    if (!array_key_exists($id, self::$_workshifts)) {
+      return NULL;
+    }
 
     return self::$_workshifts[$id];
   }
@@ -178,18 +194,18 @@ class CRM_Donutapp_API_Workshift {
   private static function importFundraiserWorkshift($params, &$count) {
     $count['total']++;
 
-    $fr_shift = CustomValue::get('fundraiser_workshift')
+    $fr_shift = CustomValue::get('fundraiser_workshift', FALSE)
       ->addWhere('external_id', '=', $params['external_id'])
       ->setLimit(1)
       ->execute()
       ->first();
 
     if (is_null($fr_shift)) {
-      CustomValue::create('fundraiser_workshift')
-        ->addValue('date'        , $params['date'])
-        ->addValue('entity_id'   , $params['entity_id'])
-        ->addValue('hours'       , $params['hours'])
-        ->addValue('external_id' , $params['external_id'])
+      CustomValue::create('fundraiser_workshift', FALSE)
+        ->addValue('date', $params['date'])
+        ->addValue('entity_id', $params['entity_id'])
+        ->addValue('hours', $params['hours'])
+        ->addValue('external_id', $params['external_id'])
         ->addValue('workshift_id', $params['workshift_id'])
         ->execute();
 
@@ -200,13 +216,15 @@ class CRM_Donutapp_API_Workshift {
 
     if (
       $fr_shift['date'] !== $params['date']
-      || $fr_shift['hours'] !== $params['hours']
+      || (float) $fr_shift['hours'] !== (float) $params['hours']
+      || $fr_shift['workshift_id'] != $params['workshift_id']
       || $fr_shift['entity_id'] != $params['entity_id']
     ) {
-      CustomValue::update('fundraiser_workshift')
+      CustomValue::update('fundraiser_workshift', FALSE)
         ->addWhere('external_id', '=', $fr_shift['external_id'])
         ->addValue('date', $params['date'])
         ->addValue('hours', $params['hours'])
+        ->addValue('workshift_id', $params['workshift_id'])
         ->execute();
 
       // CustomValue API4 does not support updates to entity_id; fall back to SQL
@@ -221,14 +239,16 @@ class CRM_Donutapp_API_Workshift {
 
   private static function setAddress($fr_data, $contact_id) {
     foreach (['street', 'zip_code', 'city'] as $addr_field) {
-      if (empty($fr_data[$addr_field])) continue;
+      if (empty($fr_data[$addr_field])) {
+        continue;
+      }
 
       Address::create(FALSE)
-        ->addValue('city'                 , $fr_data['city'])
-        ->addValue('contact_id'           , $contact_id)
+        ->addValue('city', $fr_data['city'])
+        ->addValue('contact_id', $contact_id)
         ->addValue('location_type_id:name', 'Home')
-        ->addValue('postal_code'          , $fr_data['zip_code'])
-        ->addValue('street_address'       , $fr_data['street'])
+        ->addValue('postal_code', $fr_data['zip_code'])
+        ->addValue('street_address', $fr_data['street'])
         ->execute();
 
       break;
@@ -236,25 +256,29 @@ class CRM_Donutapp_API_Workshift {
   }
 
   private static function setEmail($fr_data, $contact_id) {
-    if (empty($fr_data['email'])) return;
+    if (empty($fr_data['email'])) {
+      return;
+    }
 
     Email::create(FALSE)
-      ->addValue('contact_id'           , $contact_id)
-      ->addValue('email'                , $fr_data['email'])
-      ->addValue('is_primary'           , TRUE)
+      ->addValue('contact_id', $contact_id)
+      ->addValue('email', $fr_data['email'])
+      ->addValue('is_primary', TRUE)
       ->addValue('location_type_id:name', 'Main')
       ->execute();
   }
 
   private static function setPhoneNumber($fr_data, $contact_id) {
-    if (empty($fr_data['phone_number'])) return;
+    if (empty($fr_data['phone_number'])) {
+      return;
+    }
 
     Phone::create(FALSE)
-      ->addValue('contact_id'           , $contact_id)
-      ->addValue('is_primary'           , TRUE)
+      ->addValue('contact_id', $contact_id)
+      ->addValue('is_primary', TRUE)
       ->addValue('location_type_id:name', 'Main')
-      ->addValue('phone'                , $fr_data['phone_number'])
-      ->addValue('phone_type_id:name'   , 'Phone')
+      ->addValue('phone', $fr_data['phone_number'])
+      ->addValue('phone_type_id:name', 'Phone')
       ->execute();
   }
 

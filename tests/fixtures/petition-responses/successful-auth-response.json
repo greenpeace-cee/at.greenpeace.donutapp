@@ -1,6 +1,0 @@
-{
-  "access_token": "secret",
-  "token_type": "Bearer",
-  "expires_in": 172800,
-  "scope": "read write"
-}

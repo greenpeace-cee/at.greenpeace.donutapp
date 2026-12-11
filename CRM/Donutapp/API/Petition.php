@@ -10,7 +10,7 @@ class CRM_Donutapp_API_Petition extends CRM_Donutapp_API_Entity {
    * @return array
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function all(array $options = []) {
@@ -31,7 +31,7 @@ class CRM_Donutapp_API_Petition extends CRM_Donutapp_API_Entity {
       if (is_null($nextUri)) {
         $result = CRM_Donutapp_API_Client::get(
           CRM_Donutapp_API_Client::buildUri('petitions', [
-            'page_size' => $page_size
+            'page_size' => $page_size,
           ])
         );
       }
@@ -60,7 +60,7 @@ class CRM_Donutapp_API_Petition extends CRM_Donutapp_API_Entity {
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public function confirm() {

@@ -9,7 +9,7 @@ abstract class CRM_Donutapp_Processor_Base {
    * If something's wrong, throw an exception
    *
    * @throws Exception
-   *  if anything's wrong
+   *   If anything's wrong.
    */
   abstract public function verifySetup();
 
@@ -30,25 +30,20 @@ abstract class CRM_Donutapp_Processor_Base {
    * @param string $extension_key
    *   the key of the extension, e.g. de.systopia.xcm
    *
-   * @throws CRM_Exception
-   *   if the extension is not installed/active
+   * @throws CRM_Donutapp_Processor_Exception
+   *   If the extension is not installed/active.
    */
   public function assertExtensionInstalled($extension_key) {
-    static $active_extension_list = null;
-    if ($active_extension_list === null) {
-      $active_extension_list = [];
-      $query = civicrm_api3('Extension', 'get', [
-          'is_active'    => 1,
-          'option.limit' => 0,
-          'return'       => 'key'
-      ]);
-      foreach ($query['values'] as $extension) {
-        $active_extension_list[] = $extension['key'];
-      }
+    if (!isset(\Civi::$statics[__CLASS__]['activeExtensions'])) {
+      \Civi::$statics[__CLASS__]['activeExtensions'] = \Civi\Api4\Extension::get(FALSE)
+        ->addSelect('key')
+        ->addWhere('status', '=', 'installed')
+        ->execute()
+        ->column('key');
     }
 
-    if (!in_array($extension_key, $active_extension_list)) {
-      throw new CRM_Exception("Required extension '{$extension_key}' not active/installed.");
+    if (!in_array($extension_key, \Civi::$statics[__CLASS__]['activeExtensions'])) {
+      throw new CRM_Donutapp_Processor_Exception("Required extension '{$extension_key}' not active/installed.");
     }
   }
 
@@ -62,8 +57,8 @@ abstract class CRM_Donutapp_Processor_Base {
    *   field from which to take the ID
    */
   public function logEntity($entity, $id_field = 'uid') {
-    static $log_folder = null;
-    if ($log_folder === null) {
+    static $log_folder = NULL;
+    if ($log_folder === NULL) {
       $config = CRM_Core_Config::singleton();
       $log_folder = $config->configAndLogDir . DIRECTORY_SEPARATOR . 'DonutAppLogs';
       if (!file_exists($log_folder)) {
@@ -76,4 +71,5 @@ abstract class CRM_Donutapp_Processor_Base {
     $file_path = $log_folder . DIRECTORY_SEPARATOR . $file_name;
     file_put_contents($file_path, json_encode($entity->getData(), JSON_PRETTY_PRINT));
   }
+
 }

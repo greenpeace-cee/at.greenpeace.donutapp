@@ -2,15 +2,17 @@
 
 use Civi\Api4\Activity;
 use Civi\Api4\Campaign;
+use Civi\Api4\Contact;
+use Civi\Api4\Group;
+use Civi\Api4\GroupContact;
 
 abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Processor_Base {
 
-  public function verifySetup()
-  {
+  public function verifySetup() {
     // make sure we have all the extensions
     $this->assertExtensionInstalled('de.systopia.xcm');
-    $this->assertExtensionInstalled('de.systopia.contract');
-    $this->assertExtensionInstalled('org.project60.sepa');
+    $this->assertExtensionInstalled('de.systopia.identitytracker');
+    $this->assertExtensionInstalled('be.aivl.streetimport');
     $this->assertExtensionInstalled('com.cividesk.normalize');
   }
 
@@ -53,7 +55,7 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
    * @param $entity
    *
    * @return |null
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function findOrCreateDialoger($entity) {
     // accept something like gpat-1234 or gpat-sf1234 or dda-1234
@@ -70,8 +72,6 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
       return $dialoger;
     }
     // no matching dialoger found, create with dialoger_id and name
-    $dialoger_id_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('dialoger_id', 'dialoger_data');
-    $dialoger_start_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('dialoger_start_date', 'dialoger_data');
     $name = explode(',', $entity->fundraiser_name);
     $first_name = $last_name = NULL;
     if (count($name) == 2) {
@@ -82,22 +82,23 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
       $last_name = $entity->fundraiser_name;
     }
     // fetch campaign title for contact source
-    $source = civicrm_api3('Campaign', 'getvalue', [
-      'external_identifier' => 'DD',
-      'return'              => 'title',
-    ]);
+    $source = Campaign::get(FALSE)
+      ->addSelect('title')
+      ->addWhere('external_identifier', '=', 'DD')
+      ->execute()
+      ->single()['title'];
 
     // create dialoger. We assume they started on the first of this month
-    $dialoger = civicrm_api3('Contact', 'create', [
-      'contact_type'        => 'Individual',
-      'contact_sub_type'    => 'Dialoger',
-      'last_name'           => $last_name,
-      'first_name'          => $first_name,
-      'source'              => $source,
-      $dialoger_id_field    => $dialoger_id,
-      $dialoger_start_field => date('Y-m-01'),
-    ]);
-    return $dialoger['id'];
+    return Contact::create(FALSE)
+      ->addValue('contact_type', 'Individual')
+      ->addValue('contact_sub_type', ['Dialoger'])
+      ->addValue('last_name', $last_name)
+      ->addValue('first_name', $first_name)
+      ->addValue('source', $source)
+      ->addValue('dialoger_data.dialoger_id', $dialoger_id)
+      ->addValue('dialoger_data.dialoger_start_date', date('Y-m-01'))
+      ->execute()
+      ->single()['id'];
   }
 
   /**
@@ -113,7 +114,7 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
     $create_date = new DateTime($entity->createtime);
     $create_date->setTimezone(new DateTimeZone(date_default_timezone_get()));
     $apiParams = [
-      'activity_date_time' => $create_date->format('YmdHis'),
+      'activity_date_time' => $create_date->format('Y-m-d H:i:s'),
     ];
 
     $bounced = FALSE;
@@ -169,100 +170,77 @@ abstract class CRM_Donutapp_Processor_Greenpeace_Base extends CRM_Donutapp_Proce
   }
 
   protected function addEmailActivity($contactId, $parentActivityId, $campaignId, $email, $subject, $apiParams = []) {
-    $parent_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'parent_activity_id',
-      'activity_hierarchy'
-    );
-    $email_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'email',
-      'email_information'
-    );
-    $email_provider_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'email_provider',
-      'email_information'
-    );
-    $mailing_type_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'mailing_type',
-      'email_information'
-    );
-    $mailing_subject_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'mailing_subject',
-      'email_information'
-    );
-
-    $params = [
-      'target_id'            => $contactId,
-      'activity_type_id'     => 'Online_Mailing',
-      'status_id'            => 'Completed',
-      'medium_id'            => 'email',
-      'campaign_id'          => $campaignId,
-      'subject'              => $subject,
-      $email_field           => $email,
-      $mailing_subject_field => $subject,
-      $parent_field          => $parentActivityId,
-      $email_provider_field  => 'Formunauts',
-      $mailing_type_field    => 'Transactional',
+    $values = [
+      'source_contact_id'                     => CRM_Core_Session::getLoggedInContactID(),
+      'target_contact_id'                     => [$contactId],
+      'activity_type_id:name'                 => 'Online_Mailing',
+      'status_id:name'                        => 'Completed',
+      'medium_id:name'                        => 'email',
+      'campaign_id'                           => $campaignId,
+      'subject'                               => $subject,
+      'email_information.email'               => $email,
+      'email_information.mailing_subject'     => $subject,
+      'activity_hierarchy.parent_activity_id' => $parentActivityId,
+      'email_information.email_provider:name' => 'Formunauts',
+      'email_information.mailing_type:name'   => 'Transactional',
     ];
 
     // TODO: add to civicrm_activity_contact_email
 
-    return civicrm_api3(
-      'Activity',
-      'create',
-      array_merge($params, $apiParams)
-    );
+    return Activity::create(FALSE)
+      ->setValues(array_merge($values, $apiParams))
+      ->execute()
+      ->single();
   }
 
   protected function addBounce($bounceType, $contactId, $parentActivityId, $campaignId, $email, $apiParams = []) {
-    $parent_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'parent_activity_id',
-      'activity_hierarchy'
-    );
-    $bounce_type_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'bounce_type',
-      'bounce_information'
-    );
-    $email_provider_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'email_provider',
-      'bounce_information'
-    );
-    $email_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID(
-      'email',
-      'bounce_information'
-    );
-
-    $params = [
-      'target_id'           => $contactId,
-      'activity_type_id'    => 'Bounce',
-      'medium_id'           => 'email',
-      'status_id'           => 'Completed',
-      'campaign_id'         => $campaignId,
-      'subject'             => $bounceType,
-      $email_field          => $email,
-      $bounce_type_field    => $bounceType,
-      $parent_field         => $parentActivityId,
-      $email_provider_field => 'Formunauts',
+    $values = [
+      'source_contact_id'                      => CRM_Core_Session::getLoggedInContactID(),
+      'target_contact_id'                      => [$contactId],
+      'activity_type_id:name'                  => 'Bounce',
+      'medium_id:name'                         => 'email',
+      'status_id:name'                         => 'Completed',
+      'campaign_id'                            => $campaignId,
+      'subject'                                => $bounceType,
+      'bounce_information.email'               => $email,
+      'bounce_information.bounce_type:name'    => $bounceType,
+      'activity_hierarchy.parent_activity_id'  => $parentActivityId,
+      'bounce_information.email_provider:name' => 'Formunauts',
     ];
 
-    return civicrm_api3(
-      'Activity',
-      'create',
-      array_merge($params, $apiParams)
-    );
+    return Activity::create(FALSE)
+      ->setValues(array_merge($values, $apiParams))
+      ->execute()
+      ->single();
   }
 
   protected function getGroupId($groupName) {
-    return civicrm_api3('Group', 'getvalue', [
-      'title'  => $groupName,
-      'return' => 'id',
-    ]);
+    return Group::get(FALSE)
+      ->addSelect('id')
+      ->addWhere('title', '=', $groupName)
+      ->execute()
+      ->single()['id'];
   }
 
   protected function addGroup($contactId, $groupName) {
-    return civicrm_api3('GroupContact', 'create', [
-      'group_id' => $this->getGroupId($groupName),
-      'contact_id' => $contactId,
-    ]);
+    $groupId = $this->getGroupId($groupName);
+    $status = GroupContact::get(FALSE)
+      ->addSelect('status')
+      ->addWhere('group_id', '=', $groupId)
+      ->addWhere('contact_id', '=', $contactId)
+      ->execute()
+      ->first()['status'] ?? NULL;
+    if ($status === 'Added') {
+      return;
+    }
+    GroupContact::save(FALSE)
+      ->setMatch(['group_id', 'contact_id'])
+      ->addRecord([
+        'group_id' => $groupId,
+        'contact_id' => $contactId,
+        'status' => 'Added',
+      ])
+      ->execute();
   }
 
   protected function addEngagementCampaign($parent_activity_id, $topic_group) {

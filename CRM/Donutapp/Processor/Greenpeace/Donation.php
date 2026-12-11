@@ -10,6 +10,13 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    */
   protected $membershipTypes = NULL;
 
+  public function verifySetup() {
+    parent::verifySetup();
+    $this->assertExtensionInstalled('de.systopia.contract');
+    $this->assertExtensionInstalled('org.project60.sepa');
+    $this->assertExtensionInstalled('greenpeace_contribute');
+  }
+
   /**
    * Should we defer importing this donation?
    *
@@ -28,9 +35,8 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
     // Welcome email is in queue or being retried
     $pending = in_array($donation->welcome_email_status, ['queued', 'retrying']);
     $created = new DateTime($donation->createtime);
-    $created->setTimezone(new DateTimeZone(date_default_timezone_get()));
     // Welcome email was created in the last hour
-    $recent = new DateTime() < $created->modify('-1 hour');
+    $recent = new DateTime() < $created->modify('+1 hour');
     return $this->isOnHold($donation) || ($pending && $recent);
   }
 
@@ -39,7 +45,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public function process() {
@@ -47,7 +53,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
     CRM_Donutapp_API_Client::setClientId($this->params['client_id']);
     CRM_Donutapp_API_Client::setClientSecret($this->params['client_secret']);
     $importedDonations = CRM_Donutapp_API_Donation::all([
-      'limit' => $this->params['limit']
+      'limit' => $this->params['limit'],
     ]);
     foreach ($importedDonations as $donation) {
       try {
@@ -55,14 +61,8 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
         $donation->fetchPdf();
         $this->processWithTransaction($donation);
       }
-      catch (Exception $e) {
-        CRM_Core_Error::debug_log_message(
-          'Uncaught Exception in CRM_Donutapp_Processor_Donation::process'
-        );
-        CRM_Core_Error::debug_var('Exception Details', [
-          'message'   => $e->getMessage(),
-          'exception' => $e
-        ]);
+      catch (Throwable $e) {
+        Civi::log()->error('Uncaught Exception in CRM_Donutapp_Processor_Donation::process', ['exception' => $e]);
         // Create Import Error Activity
         CRM_Donutapp_Util::createImportError('Donation', $e, $donation);
       }
@@ -81,7 +81,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
     try {
       $this->processDonation($donation);
     }
-    catch (Exception $e) {
+    catch (Throwable $e) {
       $tx->rollback();
       throw $e;
     }
@@ -94,7 +94,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    * @throws \CRM_Donutapp_Processor_Exception
    * @throws \Exception
@@ -106,9 +106,11 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
       $contract_result = $this->createContract($donation, $contact_id);
       if (!empty($contract_result['contribution_id'])) {
         $activityType = 'Contribution';
-      } else if (!empty($contract_result['membership_id'])) {
+      }
+      elseif (!empty($contract_result['membership_id'])) {
         $activityType = 'Contract_Signed';
-      } else {
+      }
+      else {
         throw new CRM_Donutapp_Processor_Exception("Donation did not result in creation of contribution or membership.");
       }
 
@@ -120,11 +122,12 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
 
       $this->createWebshopOrder($donation, $contact_id, $contract_result);
       // get corresponding contribution or contract signed activity
-      $parent_activity_id = civicrm_api3('Activity', 'getvalue', [
-        'return'           => 'id',
-        'activity_type_id' => $activityType,
-        'source_record_id' => $contract_result['membership_id'] ?? $contract_result['contribution_id'],
-      ]);
+      $parent_activity_id = Api4\Activity::get(FALSE)
+        ->addSelect('id')
+        ->addWhere('activity_type_id:name', '=', $activityType)
+        ->addWhere('source_record_id', '=', $contract_result['membership_id'] ?? $contract_result['contribution_id'])
+        ->execute()
+        ->single()['id'];
       $this->processWelcomeEmail($donation, $contact_id, $parent_activity_id);
 
       $topic_group = $donation->topic_group;
@@ -147,7 +150,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    * @param \CRM_Donutapp_API_Donation $donation
    *
    * @return mixed
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function createContact(CRM_Donutapp_API_Donation $donation) {
 
@@ -198,7 +201,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    *
    * @return array
    * @throws \CRM_Donutapp_Processor_Exception
-   * @throws \CiviCRM_API3_Exception|\DateInvalidTimeZoneException
+   * @throws \CRM_Core_Exception|\DateInvalidTimeZoneException
    */
   protected function createContract(CRM_Donutapp_API_Donation $donation, $contactId) {
     // Payment frequency & amount
@@ -207,7 +210,18 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
 
     // Start date
     $now = new DateTime();
-    $contract_start_date = DateTime::createFromFormat('Y-m-d', $donation->contract_start_date);
+    $contract_start_date = DateTime::createFromFormat('Y-m-d', $donation->contract_start_date ?? '');
+
+    if ($frequency >= 1 && 12 % $frequency !== 0) {
+      throw new CRM_Donutapp_Processor_Exception(
+        "Invalid direct_debit_interval '{$frequency}'. Value must be a divisor of 12"
+      );
+    }
+
+    // one-off donations are collected on the start date
+    if ($frequency < 1 && !$contract_start_date) {
+      throw new CRM_Donutapp_Processor_Exception("Invalid contract_start_date '{$donation->contract_start_date}'");
+    }
 
     if ($contract_start_date > $now) {
       throw new CRM_Donutapp_Processor_Exception(
@@ -263,13 +277,13 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
         'iban'              => $iban,
         'receive_date'      => $contract_start_date->format('Y-m-d'),
         'type'              => 'OOFF',
-        'date'              => $signature_date->format('YmdHis')
+        'date'              => $signature_date->format('YmdHis'),
       ]);
 
       $contribution_id = reset($sepa_mandate_result['values'])['entity_id'];
 
       // Store the contribution file
-      $file = self::storeContributionFile("{$donation->person_id}.pdf", $donation->pdf_content, $contribution_id);
+      $file = self::storeFile("{$donation->person_id}.pdf", $donation->pdf_content);
 
       // Set custom fields for the associated contribution
       Api4\Contribution::update(FALSE)
@@ -327,56 +341,39 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
   }
 
   /**
-   * Store the contract PDF as a File entity
+   * Store the contract PDF and link it to the membership
    *
-   * @todo this should ideally be implemented using the Attachment.create API,
-   *       which is not possible as of Civi 5.7 due to an overly-sensitive
-   *       permission check. Switch to Attachment.create once
-   *       https://lab.civicrm.org/dev/core/issues/690 lands.
+   * @param string $fileName
+   * @param string $content
+   * @param int $membershipId
    *
-   * @param $fileName
-   * @param $content
-   * @param $membershipId
-   *
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function storeContractFile($fileName, $content, $membershipId) {
-    $config = CRM_Core_Config::singleton();
-    $uri = CRM_Utils_File::makeFileName($fileName);
-    $path = $config->customFileUploadDir . DIRECTORY_SEPARATOR . $uri;
-    file_put_contents($path, $content);
-    $file = civicrm_api3('File', 'create', [
-      'mime_type' => 'application/pdf',
-      'uri' => $uri,
-    ]);
-    $custom_field = 'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('contract_file', 'membership_general');
+    $file = self::storeFile($fileName, $content);
     civicrm_api3('custom_value', 'create', [
       'entity_id' => $membershipId,
-      $custom_field => $file['id'],
+      CRM_Core_BAO_CustomField::getShortNameFromLongName('membership_general.contract_file') => $file['id'],
     ]);
   }
 
   /**
-   * Store the contribution PDF as a File entity
+   * Store a PDF as a File entity
    *
-   * @param $file_name
-   * @param $content
-   * @param $contribution_id
+   * @param string $fileName
+   * @param string $content
    *
-   * @returns int
+   * @return array
+   *   the File record
+   * @throws \CRM_Core_Exception
    */
-  private static function storeContributionFile($file_name, $content, $contribution_id) {
-    $config = CRM_Core_Config::singleton();
-    $uri = CRM_Utils_File::makeFileName($file_name);
-    $path = $config->customFileUploadDir . DIRECTORY_SEPARATOR . $uri;
-
-    file_put_contents($path, $content);
-
+  private static function storeFile($fileName, $content) {
     return Api4\File::create(FALSE)
       ->addValue('mime_type', 'application/pdf')
-      ->addValue('uri', $uri)
+      ->addValue('file_name', $fileName)
+      ->addValue('content', (string) $content)
       ->execute()
-      ->first();
+      ->single();
   }
 
   /**
@@ -387,7 +384,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    * @param array $contractResult
    *
    * @return array|bool new webshop order activity
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function createWebshopOrder(CRM_Donutapp_API_Donation $donation, $contactId, array $contractResult) {
     $order_type = $donation->order_type;
@@ -402,29 +399,24 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
 
     if (empty($order_type)) {
       $order_type_map = Civi::settings()->get('donutapp_order_type_map');
-      $order_type = $order_type_map[$membership_type] ?? $order_type_map['default'];
+      $order_type = $order_type_map[$membership_type ?? ''] ?? $order_type_map['default'] ?? NULL;
     }
 
-    $params = [
-      'target_id'        => $contactId,
-      'activity_type_id' => 'Webshop Order',
-      'status_id'        => 'Scheduled',
-      'campaign_id'      => $this->getCampaign($donation),
-      'subject'          => "order type {$order_type} {$shirt_type}/{$shirt_size} AND number of items 1",
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('order_type', 'webshop_information') =>
-        $order_type,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('order_count', 'webshop_information') =>
-        1,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('shirt_type', 'webshop_information') =>
-        $shirt_type,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('shirt_size', 'webshop_information')  =>
-        $shirt_size,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('linked_membership', 'webshop_information') =>
-        $contractResult['membership_id'] ?? NULL,
-      'custom_' . CRM_Core_BAO_CustomField::getCustomFieldID('linked_contribution', 'webshop_information') =>
-        $contractResult['contribution_id'] ?? NULL,
-    ];
-    return civicrm_api3('Activity', 'create', $params);
+    return Api4\Activity::create(FALSE)
+      ->addValue('source_contact_id', CRM_Core_Session::getLoggedInContactID())
+      ->addValue('target_contact_id', [$contactId])
+      ->addValue('activity_type_id:name', 'Webshop Order')
+      ->addValue('status_id:name', 'Scheduled')
+      ->addValue('campaign_id', $this->getCampaign($donation))
+      ->addValue('subject', "order type {$order_type} {$shirt_type}/{$shirt_size} AND number of items 1")
+      ->addValue('webshop_information.order_type', empty($order_type) ? NULL : CRM_Donutapp_Util::getOptionValue('order_type', 'order_type', $order_type))
+      ->addValue('webshop_information.order_count', 1)
+      ->addValue('webshop_information.shirt_type', $shirt_type === '' ? NULL : CRM_Donutapp_Util::getOptionValue('shirt_type', 'shirt_type', $shirt_type))
+      ->addValue('webshop_information.shirt_size', $shirt_size === '' ? NULL : CRM_Donutapp_Util::getOptionValue('shirt_size', 'shirt_size', $shirt_size))
+      ->addValue('webshop_information.linked_membership', $contractResult['membership_id'] ?? NULL)
+      ->addValue('webshop_information.linked_contribution', $contractResult['contribution_id'] ?? NULL)
+      ->execute()
+      ->single();
   }
 
   /**
@@ -434,7 +426,7 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
    * @param $contactId
    *
    * @return array|bool
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function addToNewsletterGroup(CRM_Donutapp_API_Donation $donation, $contactId) {
     $email = $donation->donor_email;
@@ -482,18 +474,14 @@ class CRM_Donutapp_Processor_Greenpeace_Donation extends CRM_Donutapp_Processor_
   /**
    * Preload all membership types in $this->membershipTypes
    *
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   protected function loadMembershipTypes() {
     if ($this->membershipTypes === NULL) {
-      $membership_types = civicrm_api3('MembershipType', 'get', [
-        'sequential' => 1,
-        'return' => ['id', 'name'],
-        'options' => ['limit' => 0],
-      ])['values'];
-      foreach ($membership_types as $membership_type) {
-        $this->membershipTypes[$membership_type['name']] = $membership_type['id'];
-      }
+      $this->membershipTypes = Api4\MembershipType::get(FALSE)
+        ->addSelect('id', 'name')
+        ->execute()
+        ->column('id', 'name');
     }
   }
 

@@ -7,22 +7,22 @@ class CRM_Donutapp_API_Client {
   const API_ENDPOINT = 'https://app.formunauts.com/api/v2/ ';
   const OAUTH2_ENDPOINT = 'https://app.formunauts.com/o/token/';
 
-  static $apiEndpoint = self::API_ENDPOINT;
-  static $oauth2Endpoint = self::OAUTH2_ENDPOINT;
-  static $clientId = NULL;
-  static $clientSecret = NULL;
-  static $accessToken = NULL;
-  static $userAgent = NULL;
+  public static $apiEndpoint = self::API_ENDPOINT;
+  public static $oauth2Endpoint = self::OAUTH2_ENDPOINT;
+  public static $clientId = NULL;
+  public static $clientSecret = NULL;
+  public static $accessToken = NULL;
+  public static $userAgent = NULL;
 
   /**
    * @var Client
    */
-  static $client = NULL;
+  public static $client = NULL;
 
   /**
    * @var Client
    */
-  static $oauth2Client = NULL;
+  public static $oauth2Client = NULL;
 
   /**
    * Set the API endpoint
@@ -64,14 +64,13 @@ class CRM_Donutapp_API_Client {
    * Get the user agent for HTTP requests
    *
    * @return string|null
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   public static function getUserAgent() {
     if (is_null(self::$userAgent)) {
-      $version = civicrm_api3('Extension', 'getvalue', [
-        'return' => 'version',
-        'key' => CRM_Donutapp_ExtensionUtil::LONG_NAME,
-      ]);
+      $version = CRM_Extension_System::singleton()->getMapper()
+        ->keyToInfo(CRM_Donutapp_ExtensionUtil::LONG_NAME)
+        ->version;
       self::$userAgent = CRM_Donutapp_ExtensionUtil::LONG_NAME . '/' . $version;
     }
     return self::$userAgent;
@@ -103,7 +102,7 @@ class CRM_Donutapp_API_Client {
             'Content-Type'  => 'application/json',
             'User-Agent'    => self::getUserAgent(),
           ],
-        ]
+        ],
       ]
     );
     self::$oauth2Client = new Client($clientOptions);
@@ -117,7 +116,7 @@ class CRM_Donutapp_API_Client {
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   public static function getAccessToken() {
     try {
@@ -167,7 +166,7 @@ class CRM_Donutapp_API_Client {
    *
    * @return bool|string
    */
-  public static function buildUri($endpoint, array $params = NULL) {
+  public static function buildUri($endpoint, ?array $params = NULL) {
     $uri = self::sanitizeEndpoint($endpoint);
     if (!is_null($params)) {
       $uri .= '?' . http_build_query($params);
@@ -180,7 +179,7 @@ class CRM_Donutapp_API_Client {
    *
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    */
   public static function bootstrap() {
     if (is_null(self::$accessToken)) {
@@ -201,7 +200,7 @@ class CRM_Donutapp_API_Client {
    * @return mixed
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function sendJSONRequest($method, $uri, $body = NULL) {
@@ -217,9 +216,7 @@ class CRM_Donutapp_API_Client {
     $response = self::sendRawRequest($request);
     $body = (string) $response->getBody();
     if (defined('CIVICRM_DONUTAPP_LOGGING') && CIVICRM_DONUTAPP_LOGGING) {
-      CRM_Core_Error::debug_log_message(
-        'Donutapp API Response: ' . $body
-      );
+      Civi::log()->info('Donutapp API Response: ' . $body);
     }
     return json_decode($body);
   }
@@ -229,9 +226,7 @@ class CRM_Donutapp_API_Client {
     $request = $request->withHeader('Authorization', 'Bearer ' . self::$accessToken);
     $request = $request->withHeader('User-Agent', self::getUserAgent());
     if (defined('CIVICRM_DONUTAPP_LOGGING') && CIVICRM_DONUTAPP_LOGGING) {
-      CRM_Core_Error::debug_log_message(
-        'Donutapp API Request: ' . $request->getMethod() . ' ' . $request->getUri()
-      );
+      Civi::log()->info('Donutapp API Request: ' . $request->getMethod() . ' ' . $request->getUri());
     }
     try {
       return self::$client->send($request);
@@ -252,7 +247,7 @@ class CRM_Donutapp_API_Client {
    * @return mixed
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function get($uri) {
@@ -276,7 +271,7 @@ class CRM_Donutapp_API_Client {
    * @return mixed
    * @throws \CRM_Donutapp_API_Error_Authentication
    * @throws \CRM_Donutapp_API_Error_BadResponse
-   * @throws \CiviCRM_API3_Exception
+   * @throws \CRM_Core_Exception
    * @throws \GuzzleHttp\Exception\GuzzleException
    */
   public static function postJSON($uri, array $data) {
